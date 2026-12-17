@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lien client — payer le solde</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#155E4A;text-decoration:none}a:hover{color:#0E3F31}
+input::placeholder{color:#A39E94}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#fff;color:#1A1A1A;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="padding:14px 16px;background:#F5F2EC;border-bottom:1px solid #E6E1D6;display:flex;align-items:center;gap:10px;font-size:12px;color:#5B5750">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B6B3F" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+    <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">atelier.app/p/ngono/2026-048</span>
+    <span style="font-size:11px;font-weight:600">ouvert depuis WhatsApp</span>
+  </div>
+
+  <div style="flex:1;overflow:hidden;padding:24px 20px 0;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:48px;height:48px;border-radius:14px;background:#155E4A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">AN</div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <div style="font-size:17px;font-weight:700">Atelier Ngono</div>
+        <div style="font-size:12px;color:#5B5750">Yaoundé · Mvog-Ada · 6 77 00 11 22</div>
+      </div>
+    </div>
+
+    <sc-if value="{{pending}}" hint-placeholder-val="{{true}}">
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div style="background:#F5F2EC;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <div style="font-size:14px;font-weight:700">Robe kaba, pagne wax bleu</div>
+              <div style="font-size:12px;color:#5B5750">Commande n° 2026-048 · Mme Abena</div>
+            </div>
+            <span style="font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:#E3F5EB;color:#0B6B3F">Prête</span>
+          </div>
+          <div style="display:flex;gap:4px" aria-hidden="true">
+            <div style="flex:1;height:5px;border-radius:3px;background:#155E4A"></div><div style="flex:1;height:5px;border-radius:3px;background:#155E4A"></div><div style="flex:1;height:5px;border-radius:3px;background:#155E4A"></div><div style="flex:1;height:5px;border-radius:3px;background:#155E4A"></div><div style="flex:1;height:5px;border-radius:3px;background:#155E4A"></div><div style="flex:1;height:5px;border-radius:3px;background:#155E4A"></div><div style="flex:1;height:5px;border-radius:3px;background:#D9D3C7"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;font-size:13px">
+            <div style="display:flex;justify-content:space-between"><span style="color:#5B5750">Prix total</span><span>45 000 F</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:#5B5750">Déjà payé</span><span>30 000 F</span></div>
+            <div style="height:1px;background:#E6E1D6"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700">Solde à régler</span><span style="font-size:24px;font-weight:700">15 000 F</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:12px;font-weight:600;color:#5B5750">Payer avec</span>
+          <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px">
+            <sc-for list="{{moyens}}" as="m" hint-placeholder-count="2">
+              <button onClick="{{m.pick}}" style="height:58px;border-radius:14px;border:2px solid {{m.border}};background:{{m.bg}};display:flex;align-items:center;justify-content:center;gap:10px;font:700 14px Inter,sans-serif;color:#1A1A1A;cursor:pointer">
+                <span style="width:22px;height:22px;border-radius:6px;background:{{m.dot}}"></span>{{m.label}}
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <label style="display:flex;flex-direction:column;gap:4px">
+          <span style="font-size:12px;font-weight:600;color:#5B5750">Numéro {{moyenTxt}}</span>
+          <input value="6 77 12 34 56" inputMode="tel" style="height:52px;border:1px solid #D9D3C7;border-radius:12px;padding:0 14px;font:700 18px Inter,sans-serif;color:#1A1A1A;outline:none;background:#fff;box-sizing:border-box">
+        </label>
+
+        <button onClick="{{pay}}" style="height:56px;border-radius:14px;border:0;background:#D9822B;color:#fff;font:700 16px Inter,sans-serif;cursor:pointer">Payer 15 000 F</button>
+        <div style="font-size:11px;color:#5B5750;text-align:center;line-height:1.5">Vous recevrez une demande de confirmation sur votre téléphone. Paiement sécurisé via l’agrégateur mobile money de l’atelier.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{paid}}" hint-placeholder-val="{{false}}">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center">
+        <div style="width:84px;height:84px;border-radius:50%;background:#E3F5EB;display:flex;align-items:center;justify-content:center">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0B6B3F" stroke-width="2.5" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:22px;font-weight:700">Paiement reçu</div>
+          <div style="font-size:14px;color:#5B5750">15 000 F via {{moyenTxt}} · réf. MP-7F2K91</div>
+        </div>
+        <div style="width:100%;background:#F5F2EC;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;font-size:13px;text-align:left;box-sizing:border-box">
+          <div style="display:flex;justify-content:space-between"><span style="color:#5B5750">Commande</span><span>Robe kaba · 2026-048</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#5B5750">Total payé</span><span style="font-weight:700">45 000 F / 45 000 F</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#5B5750">Reste</span><span style="font-weight:700;color:#0B6B3F">0 F — soldée</span></div>
+        </div>
+        <div style="font-size:13px;color:#5B5750;line-height:1.5">L’atelier a été notifié automatiquement. Votre robe vous attend à Mvog-Ada.</div>
+        <a href="Commande.dc.html" style="height:50px;width:100%;border-radius:14px;border:1.5px solid #D9D3C7;color:#1A1A1A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Voir côté atelier (solde mis à jour)</a>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="padding:14px 20px 28px;font-size:11px;color:#8A857B;text-align:center">Lien sécurisé · aucun compte à créer · L’OS de l’atelier</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { moyen: 'om', paid: false }; }
+  renderVals() {
+    const m = this.state.moyen;
+    const moyens = [['om','Orange Money','#F28C1E'],['momo','MTN MoMo','#F5C400']].map(([id,label,dot]) => ({
+      label, dot, border: m === id ? '#155E4A' : '#E6E1D6', bg: m === id ? '#E3F0EA' : '#fff', pick: () => this.setState({ moyen: id })
+    }));
+    return { moyens, moyenTxt: m === 'om' ? 'Orange Money' : 'MTN MoMo', pending: !this.state.paid, paid: this.state.paid, pay: () => this.setState({ paid: true }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Clients</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#155E4A;text-decoration:none}a:hover{color:#0E3F31}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F2EC;color:#1A1A1A;display:flex;flex-direction:column;overflow:hidden;position:relative">
+
+  <div style="padding:52px 20px 14px;background:#fff;border-bottom:1px solid #E6E1D6;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h1 style="margin:0;font-size:22px;font-weight:700">Clients</h1>
+      <span style="font-size:12px;color:#6B675F;font-weight:500">48 fiches · toutes hors ligne</span>
+    </div>
+    <label style="display:flex;align-items:center;gap:10px;background:#F5F2EC;border:1px solid #D9D3C7;border-radius:12px;padding:0 14px;height:46px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B675F" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Rechercher un client</span>
+      <input value="{{q}}" onInput="{{onQ}}" placeholder="Nom ou numéro…" style="flex:1;border:0;background:transparent;font:500 15px Inter,sans-serif;color:#1A1A1A;outline:none;min-width:0">
+    </label>
+  </div>
+
+  <div style="flex:1;overflow:hidden;padding:12px 20px 0;display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#6B675F;text-transform:uppercase;padding:4px 2px">{{count}} client(s)</div>
+    <sc-for list="{{clients}}" as="c" hint-placeholder-count="5">
+      <a href="Mensurations.dc.html" style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E6E1D6;border-radius:14px;padding:12px 14px;color:#1A1A1A;min-height:64px;box-sizing:border-box">
+        <div style="width:42px;height:42px;border-radius:50%;background:{{c.av}};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0">{{c.ini}}</div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+          <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{c.nom}}</div>
+          <div style="font-size:12px;color:#5B5750">{{c.tel}} · {{c.info}}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
+          <span style="font-size:11px;font-weight:700;color:#155E4A;background:#E3F0EA;border-radius:999px;padding:3px 8px">{{c.mes}} mesures</span>
+          <sc-if value="{{c.du}}" hint-placeholder-val="{{true}}"><span style="font-size:11px;color:#B42318;font-weight:600">doit {{c.reste}}</span></sc-if>
+        </div>
+      </a>
+    </sc-for>
+  </div>
+
+  <a href="Mensurations.dc.html" style="position:absolute;right:20px;bottom:96px;height:52px;padding:0 18px 0 14px;border-radius:16px;background:#D9822B;color:#fff;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;box-shadow:0 8px 20px rgba(217,130,43,.35)">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Nouveau client
+  </a>
+
+  <nav style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));background:#fff;border-top:1px solid #E6E1D6;padding:8px 6px 22px">
+    <a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#6B675F;padding:6px 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h12"></path></svg>Commandes</a>
+    <a href="Clients.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#155E4A;padding:6px 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Clients</a>
+    <a href="Caisse.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#6B675F;padding:6px 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="3"></circle></svg>Caisse</a>
+    <a href="Abonnement.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#6B675F;padding:6px 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Atelier</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { q: '' }; }
+  renderVals() {
+    const all = [
+      { nom:'Abena Clarisse', tel:'6 77 12 34 56', info:'Femme · 3 commandes', mes:2, du:true, reste:'15 000 F', av:'#155E4A', ini:'AC' },
+      { nom:'Essomba Jean', tel:'6 99 80 11 22', info:'Homme · 1 commande', mes:1, du:true, reste:'8 000 F', av:'#1B4F8F', ini:'EJ' },
+      { nom:'Fotso Patrick', tel:'6 55 43 21 09', info:'Homme · 5 commandes', mes:3, du:true, reste:'40 000 F', av:'#7A4E2D', ini:'FP' },
+      { nom:'Nkolo Sandrine', tel:'6 70 55 66 77', info:'Femme · 2 commandes', mes:1, du:false, reste:'', av:'#8A3B6E', ini:'NS' },
+      { nom:'Tchouta Rose', tel:'6 94 10 20 30', info:'Femme · 4 commandes', mes:2, du:true, reste:'25 000 F', av:'#B4551F', ini:'TR' },
+      { nom:'Mbarga Lucie (fille)', tel:'via Tchouta Rose', info:'Enfant · 1 commande', mes:1, du:false, reste:'', av:'#4A6B2A', ini:'ML' }
+    ];
+    const q = this.state.q.trim().toLowerCase();
+    const clients = all.filter(c => !q || c.nom.toLowerCase().includes(q) || c.tel.replace(/\s/g,'').includes(q.replace(/\s/g,'')));
+    return { q: this.state.q, onQ: (e) => this.setState({ q: e.target.value }), clients, count: clients.length };
+  }
+}
+</script>
+</body>
+</html>

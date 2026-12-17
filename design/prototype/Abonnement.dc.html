@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Atelier et abonnement</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#155E4A;text-decoration:none}a:hover{color:#0E3F31}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F2EC;color:#1A1A1A;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="padding:52px 20px 14px;background:#fff;border-bottom:1px solid #E6E1D6;display:flex;align-items:center;gap:12px">
+    <div style="width:48px;height:48px;border-radius:14px;background:#155E4A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">AN</div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:2px">
+      <h1 style="margin:0;font-size:18px;font-weight:700">Atelier Ngono</h1>
+      <div style="font-size:12px;color:#5B5750">Yaoundé · FCFA · 1 utilisateur (mode solo)</div>
+    </div>
+    <a href="Equipe.dc.html" style="font-size:12px;font-weight:700;color:#155E4A;padding:8px">Équipe</a>
+  </div>
+
+  <div style="flex:1;overflow:hidden;padding:14px 20px 0;display:flex;flex-direction:column;gap:12px">
+
+    <div style="background:#fff;border:1px solid #E6E1D6;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0B6B3F" stroke-width="2" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.9-9.9A7 7 0 0 1 19.6 10 4 4 0 0 1 18 18z"></path><path d="m9 14 2 2 4-4"></path></svg>
+        <div style="flex:1;display:flex;flex-direction:column;gap:1px"><div style="font-size:14px;font-weight:700">Sauvegarde cloud active</div><div style="font-size:12px;color:#5B5750">Dernière synchro : aujourd’hui 18:42 · 3 éléments en attente</div></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button style="flex:1;height:40px;border-radius:10px;border:1.5px solid #D9D3C7;background:#fff;font:600 12px Inter,sans-serif;color:#1A1A1A;cursor:pointer">Synchroniser</button>
+        <button style="flex:1;height:40px;border-radius:10px;border:1.5px solid #D9D3C7;background:#fff;font:600 12px Inter,sans-serif;color:#1A1A1A;cursor:pointer">Exporter mes données</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 2px 0">
+      <span style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#6B675F;text-transform:uppercase">Abonnement</span>
+      <span style="font-size:11px;color:#5B5750">Palier actuel : <b style="color:#1A1A1A">{{palierNom}}</b></span>
+    </div>
+
+    <sc-if value="{{gratuit}}" hint-placeholder-val="{{true}}">
+      <div style="background:#FFF1E0;border:1px solid #F1D5A8;border-radius:12px;padding:10px 12px;font-size:12px;color:#8A4B10;line-height:1.4"><b>18 / 20 clients</b> utilisés sur le palier Gratuit. Au-delà, les nouveaux clients restent enregistrés mais le paiement à distance et les rappels sont mis en pause.</div>
+    </sc-if>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{paliers}}" as="p" hint-placeholder-count="3">
+        <button onClick="{{p.pick}}" style="display:flex;align-items:center;gap:12px;background:{{p.bg}};border:2px solid {{p.border}};border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;font-family:Inter,sans-serif;color:#1A1A1A">
+          <div style="flex:1;display:flex;flex-direction:column;gap:2px">
+            <div style="display:flex;align-items:center;gap:8px"><span style="font-size:15px;font-weight:700">{{p.nom}}</span><sc-if value="{{p.reco}}" hint-placeholder-val="{{false}}"><span style="font-size:10px;font-weight:700;background:#D9822B;color:#fff;border-radius:999px;padding:2px 7px">Recommandé</span></sc-if></div>
+            <div style="font-size:12px;color:#5B5750;line-height:1.35">{{p.desc}}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:1px;white-space:nowrap"><span style="font-size:15px;font-weight:700">{{p.prix}}</span><span style="font-size:10px;color:#5B5750">{{p.per}}</span></div>
+        </button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{choisi}}" hint-placeholder-val="{{false}}">
+      <div style="background:#1A1A1A;color:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;font-weight:700">Payer le palier {{cibleNom}}</span><span style="font-size:12px;opacity:.8">{{ciblePrix}} / mois · annuel : 2 mois offerts</span></div>
+        <div style="display:flex;gap:8px">
+          <button style="flex:1;height:44px;border-radius:10px;border:0;background:#F28C1E;color:#1A1A1A;font:700 13px Inter,sans-serif;cursor:pointer">Orange Money</button>
+          <button style="flex:1;height:44px;border-radius:10px;border:0;background:#F5C400;color:#1A1A1A;font:700 13px Inter,sans-serif;cursor:pointer">MTN MoMo</button>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <nav style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));background:#fff;border-top:1px solid #E6E1D6;padding:8px 6px 22px">
+    <a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#6B675F;padding:6px 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h12"></path></svg>Commandes</a>
+    <a href="Clients.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#6B675F;padding:6px 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Clients</a>
+    <a href="Caisse.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#6B675F;padding:6px 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="3"></circle></svg>Caisse</a>
+    <a href="Abonnement.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#155E4A;padding:6px 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Atelier</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { cible: '' }; }
+  renderVals() {
+    const defs = [
+      { id:'free', nom:'Gratuit', desc:'20 clients · commandes · caisse · rappels wa.me', prix:'0 F', per:'pour toujours', reco:false },
+      { id:'atelier', nom:'Atelier', desc:'Clients illimités · paiement à distance · note vocale · 3 membres', prix:'[PRIX]', per:'/ mois', reco:true },
+      { id:'pro', nom:'Pro', desc:'Membres illimités · tableau de bord · vitrine · reçus PDF', prix:'[PRIX]', per:'/ mois', reco:false }
+    ];
+    const c = this.state.cible;
+    const paliers = defs.map(p => ({ ...p,
+      bg: p.id === c ? '#E3F0EA' : '#fff', border: p.id === c ? '#155E4A' : (p.id === 'free' ? '#B9B2A4' : '#E6E1D6'),
+      pick: () => this.setState({ cible: p.id === 'free' ? '' : (c === p.id ? '' : p.id) })
+    }));
+    const cible = defs.find(p => p.id === c);
+    return { paliers, palierNom: 'Gratuit', gratuit: true, choisi: !!cible, cibleNom: cible ? cible.nom : '', ciblePrix: cible ? cible.prix : '' };
+  }
+}
+</script>
+</body>
+</html>

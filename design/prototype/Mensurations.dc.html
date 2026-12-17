@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche mensurations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#155E4A;text-decoration:none}a:hover{color:#0E3F31}
+input::placeholder{color:#A39E94}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F2EC;color:#1A1A1A;display:flex;flex-direction:column;overflow:hidden;position:relative">
+
+  <div style="padding:50px 16px 12px;background:#fff;border-bottom:1px solid #E6E1D6;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <a href="Clients.dc.html" aria-label="Retour" style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#1A1A1A">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <div style="flex:1;display:flex;flex-direction:column;gap:1px">
+        <h1 style="margin:0;font-size:18px;font-weight:700">Abena Clarisse</h1>
+        <div style="font-size:12px;color:#5B5750">6 77 12 34 56 · Femme · 2 jeux de mesures</div>
+      </div>
+      <a href="https://wa.me/23767712345" aria-label="Ouvrir WhatsApp" style="width:40px;height:40px;border-radius:12px;background:#E3F5EB;display:flex;align-items:center;justify-content:center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B6B3F" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.3 7.9L3 21l1.1-4.6A9 9 0 1 1 21 12z"></path><path d="M9 10c0 3 2 5 5 5l1-2-2-1-1 1a4 4 0 0 1-2-2l1-1-1-2z"></path></svg></a>
+    </div>
+    <div style="display:flex;gap:6px;background:#F5F2EC;border-radius:12px;padding:4px">
+      <sc-for list="{{gabarits}}" as="g" hint-placeholder-count="3">
+        <button onClick="{{g.pick}}" style="flex:1;border:0;border-radius:9px;background:{{g.bg}};color:{{g.fg}};font:600 13px Inter,sans-serif;height:38px;cursor:pointer">{{g.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex:1;overflow:hidden;padding:14px 16px 0;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="font-size:13px;font-weight:600">Jeu « {{jeuTitre}} » · 2 déc. 2026</div>
+      <span style="font-size:11px;color:#5B5750">en cm</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px">
+      <sc-for list="{{champs}}" as="c" hint-placeholder-count="8">
+        <label style="display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid #E6E1D6;border-radius:12px;padding:8px 12px;min-height:56px;box-sizing:border-box">
+          <span style="font-size:11px;color:#5B5750;font-weight:600">{{c.label}}</span>
+          <input value="{{c.val}}" inputMode="decimal" placeholder="—" style="border:0;background:transparent;font:700 20px Inter,sans-serif;color:#1A1A1A;outline:none;width:100%;padding:0">
+        </label>
+      </sc-for>
+      <button style="display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #B9B2A4;border-radius:12px;background:transparent;color:#155E4A;font:600 13px Inter,sans-serif;min-height:56px;cursor:pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Champ perso
+      </button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px;background:#FFF7EC;border:1px solid #F1DDBE;border-radius:14px;padding:12px 14px">
+      <button aria-label="Enregistrer une note vocale" style="width:44px;height:44px;border-radius:50%;background:#D9822B;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+      </button>
+      <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:700">Note vocale · 0:42</div>
+        <div style="font-size:12px;color:#5B5750">« Décolleté bateau, fente côté gauche 18 cm… »</div>
+      </div>
+      <svg width="48" height="22" viewBox="0 0 48 22" fill="#D9822B" aria-hidden="true"><rect x="0" y="8" width="3" height="6" rx="1.5"></rect><rect x="6" y="4" width="3" height="14" rx="1.5"></rect><rect x="12" y="1" width="3" height="20" rx="1.5"></rect><rect x="18" y="6" width="3" height="10" rx="1.5"></rect><rect x="24" y="3" width="3" height="16" rx="1.5"></rect><rect x="30" y="8" width="3" height="6" rx="1.5"></rect><rect x="36" y="5" width="3" height="12" rx="1.5"></rect><rect x="42" y="9" width="3" height="4" rx="1.5"></rect></svg>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#0B6B3F;font-weight:600">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.9-9.9A7 7 0 0 1 19.6 10 4 4 0 0 1 18 18z"></path><path d="m9 14 2 2 4-4"></path></svg>
+      Sauvegardé sur le téléphone · copie cloud à la prochaine connexion
+    </div>
+  </div>
+
+  <div style="padding:12px 16px 28px;background:#fff;border-top:1px solid #E6E1D6;display:flex;gap:10px">
+    <button style="flex:1;height:52px;border-radius:14px;border:1.5px solid #D9D3C7;background:#fff;color:#1A1A1A;font:600 15px Inter,sans-serif;cursor:pointer">Enregistrer</button>
+    <a href="NouvelleCommande.dc.html" style="flex:1.4;height:52px;border-radius:14px;background:#155E4A;color:#fff;font:700 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px">
+      Nouvelle commande
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { g: 'F' }; }
+  renderVals() {
+    const sets = {
+      F: { titre:'Robe kaba', champs:[['Épaule',38],['Poitrine',96],['Dessous poitrine',82],['Taille',78],['Hanches',104],['Long. robe',142],['Long. manche',58],['Tour de bras',30],['Encolure',37],['Long. taille-genou',62]] },
+      H: { titre:'Costume', champs:[['Épaule',46],['Poitrine',102],['Taille',90],['Long. veste',74],['Long. manche',64],['Tour de cou',41],['Long. pantalon',106],['Tour cuisse',58],['Bas pantalon',20],['Entrejambe',80]] },
+      E: { titre:'Enfant', champs:[['Épaule',28],['Poitrine',64],['Taille',58],['Hanches',66],['Long. robe',72],['Long. manche',34],['Encolure',28],['Tour de bras',20]] }
+    };
+    const g = this.state.g;
+    const gabarits = [['F','Femme'],['H','Homme'],['E','Enfant']].map(([id,label]) => ({
+      id, label, bg: g === id ? '#fff' : 'transparent', fg: g === id ? '#155E4A' : '#5B5750',
+      pick: () => this.setState({ g: id })
+    }));
+    return { gabarits, jeuTitre: sets[g].titre, champs: sets[g].champs.map(([label,val]) => ({ label, val })) };
+  }
+}
+</script>
+</body>
+</html>

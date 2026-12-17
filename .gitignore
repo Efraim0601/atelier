@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.local
+coverage/
+test-results/
+playwright-report/
+*.log
+apps/mobile/android/
+.vite/
+supabase/.temp/
+supabase/.branches/
