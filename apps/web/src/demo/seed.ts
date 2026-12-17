@@ -230,7 +230,7 @@ export function seedData(aujourdhui: string) {
  * Charge la démo dans la base locale et ouvre la session du patron.
  * `enAttente` : nombre d'éléments laissés dans l'outbox (« Hors ligne · 3 à synchroniser »).
  */
-export async function chargerDemo(opts: { enAttente?: number } = {}) {
+export async function chargerDemo(opts: { enAttente?: number; membre?: boolean } = {}) {
   const maintenant = horloge.now();
   const aujourdhui = toISODate(maintenant);
   const data = seedData(aujourdhui);
@@ -251,6 +251,6 @@ export async function chargerDemo(opts: { enAttente?: number } = {}) {
     const derniere = new Date(maintenant);
     derniere.setHours(18, 42, 0, 0);
     await setMeta('derniere_synchro', (derniere > maintenant ? maintenant : derniere).toISOString());
-    await setMeta('session', { atelier_id: DEMO_ATELIER_ID, utilisateur_id: DEMO_PATRON_ID, demo: true });
+    await setMeta('session', { atelier_id: DEMO_ATELIER_ID, utilisateur_id: opts.membre ? IDS.bertrand : DEMO_PATRON_ID, demo: true });
   });
 }

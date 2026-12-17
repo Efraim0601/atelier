@@ -213,7 +213,7 @@ export function CommandeDetail() {
               );
             })}
           </div>
-          <button onClick={() => void suivant()} disabled={last} style={css('height:46px;border-radius:12px;border:0;background:#155E4A;color:#fff;font:700 14px Inter,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px')}>
+          <button onClick={() => void suivant()} disabled={last || (!estPatron && s + 1 === cmd.etapes.length - 1)} style={css('height:46px;border-radius:12px;border:0;background:#155E4A;color:#fff;font:700 14px Inter,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px')}>
             {last ? 'Commande livrée' : `Passer à « ${cmd.etapes[s + 1]!.libelle} »`}
             <IconFleche />
           </button>

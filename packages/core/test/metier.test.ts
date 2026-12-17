@@ -166,3 +166,25 @@ describe('équipe et paliers', () => {
     expect(m.montantAbonnement(5000, 'mensuel')).toBe(5000);
   });
 });
+
+describe('tâches de l’équipe', () => {
+  const et = m.initEtapes(m.ETAPES_DEFAUT, null);
+  it('échéances, titres et précisions du prototype', () => {
+    expect(m.echeanceTache('2026-12-11', '2026-12-13')).toBe('en retard');
+    expect(m.echeanceTache('2026-12-13', '2026-12-13')).toBe('aujourd’hui');
+    expect(m.echeanceTache('2026-12-14', '2026-12-13')).toBe('demain');
+    expect(m.echeanceTache('2026-12-20', '2026-12-13')).toBe('20 déc.');
+    expect(m.titreTache('Chemises ×2')).toBe('Chemises');
+    expect(m.titreTache('Robe kaba')).toBe('Robe kaba');
+    expect(m.precisionModele('Robe kaba, pagne wax bleu, manches ballon')).toBe('pagne wax bleu');
+    expect(m.precisionModele('Boubou brodé + Broderie col')).toBe('broderie col');
+    expect(m.precisionModele('Boubou')).toBe('');
+  });
+  it('couleurs selon l’état et la proximité', () => {
+    const c = (statut_index: number, date_remise: string) => m.couleursTache({ statut_index, etapes: et, date_remise }, '2026-12-13');
+    expect(c(1, '2026-12-11')).toEqual({ point: '#B42318', bg: '#FDECEA', fg: '#9A1F12' });
+    expect(c(3, '2026-12-14')).toEqual({ point: '#1B4F8F', bg: '#FFF1E0', fg: '#8A4B10' });
+    expect(c(5, '2026-12-16')).toEqual({ point: '#0B6B3F', bg: '#E6EEF8', fg: '#1B4F8F' });
+    expect(c(6, '2026-12-01').point).toBe('#0B6B3F');
+  });
+});

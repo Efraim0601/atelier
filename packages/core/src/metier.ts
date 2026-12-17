@@ -274,3 +274,34 @@ export function finAbonnement(debut: ISODate, periode: 'mensuel' | 'annuel'): IS
 export function montantAbonnement(mensuel: number, periode: 'mensuel' | 'annuel'): number {
   return periode === 'annuel' ? mensuel * 10 : mensuel;
 }
+
+// ---------- Tâches de l'équipe (prototype Equipe) ----------
+
+/** Échéance courte d'une tâche : « en retard », « aujourd’hui », « demain », « 20 déc. ». */
+export function echeanceTache(dateRemise: ISODate, aujourdhui: ISODate): string {
+  const d = diffDays(aujourdhui, dateRemise);
+  if (d < 0) return 'en retard';
+  if (d === 0) return 'aujourd’hui';
+  if (d === 1) return 'demain';
+  return fmtJourMois(dateRemise);
+}
+
+/** Titre court d'une tâche : sans la quantité (« Chemises ×2 » → « Chemises »). */
+export function titreTache(titre: string): string {
+  return titre.replace(/\s*[×x]\s*\d+\s*$/i, '').trim();
+}
+
+/** Précision du modèle pour la vue tailleur : 2ᵉ segment de la description, en minuscule (« pagne wax bleu »). */
+export function precisionModele(description: string): string {
+  const s = description.split(/[,+]/).map((x) => x.trim()).filter(Boolean)[1] ?? '';
+  return s ? s[0]!.toLowerCase() + s.slice(1) : '';
+}
+
+/** Couleurs du badge d'échéance (vue tailleur) et de la pastille (vue patron). */
+export function couleursTache(c: Pick<Commande, 'statut_index' | 'etapes' | 'date_remise'>, aujourdhui: ISODate) {
+  const etat = etatCommande(c, aujourdhui);
+  const d = diffDays(aujourdhui, c.date_remise);
+  const point = etat === 'late' ? '#B42318' : etat === 'pret' || etat === 'livree' ? '#0B6B3F' : '#1B4F8F';
+  const badge = etat === 'late' ? { bg: '#FDECEA', fg: '#9A1F12' } : d <= 1 ? { bg: '#FFF1E0', fg: '#8A4B10' } : { bg: '#E6EEF8', fg: '#1B4F8F' };
+  return { point, ...badge };
+}

@@ -17,9 +17,10 @@ async function demarrer() {
   if (params.has('nosync')) sessionStorage.setItem('nosync', '1');
   params.delete('nosync');
   if (params.has('demo')) {
-    await chargerDemo({ enAttente: Number(params.get('attente') ?? 3) });
+    await chargerDemo({ enAttente: Number(params.get('attente') ?? 3), membre: params.get('role') === 'membre' });
     params.delete('demo');
     params.delete('attente');
+    params.delete('role');
     history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : ''));
   }
 

@@ -117,3 +117,13 @@ n'apporterait rien à cette échelle et alourdirait chaque écriture.
 - **Bouton final de l'écran « Paiement reçu »** : « Voir côté atelier (solde mis à jour) » est un raccourci de démonstration du prototype, sans objet pour une cliente. Il est remplacé par « Écrire à l'atelier sur WhatsApp », dans le même style. La phrase « Votre robe vous attend à Mvog-Ada » n'apparaît que si la commande est prête, avec le premier mot du titre (« Vos chemises vous attendent » au pluriel).
 - **Statut du paiement côté cliente** : interrogation de `status` toutes les 1,5 s (la page publique n'a pas de session, donc pas de Realtime sous RLS). Côté atelier : Realtime Supabase sur paiement, lien_paiement, abonnement et atelier, et SSE `/events` sur le serveur mock. Chaque événement déclenche une synchro.
 - **Edge Functions** : Deno n'importe que sous `supabase/`, d'où la copie de `packages/payments/src` dans `supabase/functions/_shared/payments` par `scripts/sync-functions.mjs`. Un test vérifie que la copie reste identique. Les secrets serveur sont posés par `npm run db:push` via un fichier temporaire en 0600. La clé secrète est exposée aux fonctions sous `SB_SECRET_KEY`, car le préfixe `SUPABASE_` est réservé.
+
+## Étape 7 — Équipe
+- **Pastille « V1.1 · visible dès 2 membres »** : conservée telle quelle (texte du prototype).
+- **Charge** : `chargeMembre` (tâches ÷ 5) ; les valeurs 70/35/20 du prototype ne sont pas dérivables du nombre de tâches (2/1/1). « 1 tâche » est accordé au singulier (le prototype écrit « 1 tâches »).
+- **Titre des tâches** : titre de la commande sans quantité (« Chemises ×2 » → « Chemises ») + prénom du client ; l'étape affichée est l'étape réelle (Essomba est à « Reçue » dans les données de l'accueil, « Coupe » dans le prototype Équipe : l'accueil fait foi).
+- **Bouton « Assigner « X » à… »** : X = la prochaine commande non assignée selon le tri de l'accueil (la plus urgente) ; masqué s'il n'y en a pas.
+- **Vue tailleur côté patron** : aperçu de la vue du premier membre. Un membre connecté n'a pas les onglets de vue et voit uniquement ses tâches.
+- **Navigation d'un membre** : 3 onglets (Commandes, Clients, « Mes tâches ») — le prototype ne montre que la barre du patron ; l'icône « assigner » existante est réutilisée.
+- **Permissions côté app** : un membre ne voit ni Caisse ni Atelier, ni le bloc Paiement d'une commande ; il avance les étapes jusqu'à « Prête » (livraison réservée au patron). Côté serveur, la RLS interdit déjà paiements et caisse aux membres (tests SQL).
+- **Ajout de membre** (« + Ajouter un membre », lien discret sous la liste) : fiche créée localement (assignable hors ligne) puis invitation WhatsApp `/compte?invitation=<id>` consommée par `rejoindre_atelier`.

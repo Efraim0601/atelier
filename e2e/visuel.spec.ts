@@ -141,3 +141,22 @@ test('08c paiement client — reçu', async ({ page }) => {
   await expect(page.getByText('0 F — soldée')).toBeVisible();
   expect(await comparer(page, '08c_paiement_ok')).toBeLessThan(SEUIL);
 });
+
+test('07 équipe', async ({ page, context }) => {
+  await ouvrirDemo(page, '/equipe', { context });
+  await expect(page.getByText('Bertrand M.')).toBeVisible();
+  expect(await comparer(page, '07_equipe')).toBeLessThan(SEUIL);
+});
+
+test('07b équipe — assigner', async ({ page, context }) => {
+  await ouvrirDemo(page, '/equipe', { context });
+  await page.getByRole('button', { name: 'Assigner « Costume Fotso » à…' }).click();
+  expect(await comparer(page, '07b_equipe_assign')).toBeLessThan(SEUIL);
+});
+
+test('07c équipe — vue tailleur', async ({ page, context }) => {
+  await ouvrirDemo(page, '/equipe', { context });
+  await page.getByRole('tab', { name: 'Vue tailleur' }).click();
+  await expect(page.getByText('Mes tâches · Bertrand')).toBeVisible();
+  expect(await comparer(page, '07c_equipe_tailleur')).toBeLessThan(SEUIL);
+});
