@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import { AtelierDB, useDatabase, db } from '../db/db';
 import { write, nouvelle } from '../db/repo';
@@ -137,5 +137,29 @@ describe('SyncEngine', () => {
     await engine.synchroniser();
     expect(await db.outbox.count()).toBe(0);
     expect((await dump()).client).toHaveLength(120);
+  });
+
+  it('une synchro finie après la coupure réseau ne remet pas « en ligne »', async () => {
+    useDatabase(new AtelierDB('coupure'));
+    const t = new HttpTransport(base, () => ATELIER);
+    let engine!: SyncEngine;
+    engine = new SyncEngine({
+      push: async (i) => {
+        const r = await t.push(i);
+        // the `offline` event arrives while the request is in flight
+        vi.stubGlobal('navigator', { onLine: false });
+        (engine as unknown as { surHorsLigne: () => void }).surHorsLigne();
+        return r;
+      },
+      pull: (a, b, c) => t.pull(a, b, c),
+    });
+    try {
+      await write('client', client('Abena'));
+      await engine.synchroniser();
+      expect(engine.etat.erreur).toBeNull();
+      expect(engine.etat.enLigne).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -37,6 +37,8 @@ export async function comparer(page: Page, nom: string): Promise<number> {
   writeFileSync(`test-results/visuel/${nom}.diff.png`, PNG.sync.write(diff));
   console.log(`[visuel] ${nom}: ${(ratio * 100).toFixed(2)} %`);
   if (ratio >= SEUIL || process.env.E2E_DIAG) console.log(diagnostic(ref, shot, diff));
+  // In CI the artifact is not always reachable: the image itself goes into the log, on failure only.
+  if (ratio >= SEUIL && process.env.CI) console.log(`[capture ${nom}] ${PNG.sync.write(shot).toString('base64')} [/capture]`);
   return ratio;
 }
 
