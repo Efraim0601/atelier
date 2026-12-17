@@ -10,6 +10,16 @@ import type { PullResult, PushItem, SyncTransport } from './transport';
 export class SupabaseTransport implements SyncTransport {
   constructor(private sb: SupabaseClient) {}
 
+  /** Realtime : écritures serveur (webhook de paiement, abonnement) → synchro immédiate. RLS filtre par atelier. */
+  ecouter(changement: () => void) {
+    const ch = this.sb.channel('atelier-serveur');
+    for (const table of ['paiement', 'lien_paiement', 'abonnement', 'atelier']) {
+      ch.on('postgres_changes', { event: '*', schema: 'public', table }, () => changement());
+    }
+    ch.subscribe();
+    return () => void this.sb.removeChannel(ch);
+  }
+
   async push(items: PushItem[]): Promise<Row[]> {
     const { data, error } = await this.sb.rpc('sync_push', { items });
     if (error) throw error;

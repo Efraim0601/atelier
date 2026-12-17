@@ -29,6 +29,12 @@ export function creerMockServeur(opts: { fichier?: string; publicPayUrl?: string
     writeFileSync(opts.fichier, JSON.stringify(out));
   };
 
+  // Abonnés SSE (/events) : équivalent du Realtime Supabase pour les écritures serveur.
+  const abonnes = new Set<{ atelier: string; res: ServerResponse }>();
+  const diffuser = (atelier: string, table: string) => {
+    for (const a of abonnes) if (a.atelier === atelier) a.res.write(`data: ${JSON.stringify({ table })}\n\n`);
+  };
+
   const store: Store = {
     async get(table, id) {
       return (tables.get(table)?.get(id) as never) ?? null;
@@ -45,6 +51,7 @@ export function creerMockServeur(opts: { fichier?: string; publicPayUrl?: string
       const r = { ...row, updated_at: n, version: ((avant?.version as number) ?? 0) + 1, field_updated_at: fua, synced_at: horodater() } as R;
       m.set(r.id, r);
       persister();
+      diffuser(r.atelier_id, table);
       return r as never;
     },
   };
@@ -75,6 +82,14 @@ export function creerMockServeur(opts: { fichier?: string; publicPayUrl?: string
       const url = new URL(req.url ?? '/', 'http://x');
       const atelierId = String(req.headers['x-atelier-id'] ?? '');
       if (req.method === 'OPTIONS') return repondre(res, 204, {});
+      if (url.pathname === '/events' && req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'access-control-allow-origin': '*' });
+        res.write(': ok\n\n');
+        const a = { atelier: url.searchParams.get('atelier') ?? '', res };
+        abonnes.add(a);
+        req.on('close', () => abonnes.delete(a));
+        return;
+      }
 
       if (url.pathname === '/sync/push' && req.method === 'POST') {
         if (!atelierId) return repondre(res, 401, { error: 'atelier requis' });
@@ -139,6 +154,22 @@ export function creerMockServeur(opts: { fichier?: string; publicPayUrl?: string
         const out: Record<string, R[]> = {};
         for (const [t, m] of tables) out[t] = [...m.values()];
         return repondre(res, 200, { tables: out, stats });
+      }
+      if (url.pathname === '/__seed' && req.method === 'POST') {
+        // Charge l'atelier de démo (mêmes données que l'app) : tests de la page publique.
+        const b = (await lireJson(req)) as { aujourdhui?: string };
+        const { seedData } = await import('../apps/web/src/demo/seed');
+        const data = seedData(b.aujourdhui ?? new Date().toISOString().slice(0, 10));
+        for (const [t, rows] of Object.entries(data)) for (const r of rows as unknown as R[]) tables.get(t)!.set(r.id, { ...r, synced_at: horodater() });
+        persister();
+        return repondre(res, 200, { ok: true });
+      }
+      if (url.pathname === '/__patch' && req.method === 'POST') {
+        const b = (await lireJson(req)) as { table: string; id: string; champs: Record<string, unknown> };
+        const r = tables.get(b.table)?.get(b.id);
+        if (!r) return repondre(res, 404, { error: 'introuvable' });
+        tables.get(b.table)!.set(b.id, { ...r, ...b.champs, synced_at: horodater() });
+        return repondre(res, 200, { ok: true });
       }
       if (url.pathname === '/__reset' && req.method === 'POST') {
         for (const m of tables.values()) m.clear();

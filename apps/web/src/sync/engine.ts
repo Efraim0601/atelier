@@ -31,6 +31,10 @@ export class SyncEngine {
   private enVol: Promise<void> | null = null;
   private relance = false;
   private desabonner: (() => void) | null = null;
+  private finEcoute: (() => void) | null = null;
+  private recus: Row[] = [];
+  /** Appelé pour chaque paiement à distance nouvellement reçu (notification « Paiement reçu »). */
+  surPaiementDistant: ((p: Row) => void) | null = null;
   etat: EtatSync = { enLigne: typeof navigator === 'undefined' ? true : navigator.onLine, enCours: false, enAttente: 0, derniereSynchro: null, erreur: null };
 
   constructor(
@@ -66,6 +70,9 @@ export class SyncEngine {
       void this.rafraichirCompteur();
       if (this.etat.enLigne) void this.synchroniser();
     });
+    this.finEcoute = this.transport?.ecouter?.(() => {
+      if (this.etat.enLigne) void this.synchroniser();
+    }) ?? null;
     this.timer = setInterval(() => {
       if (this.etat.enLigne) void this.synchroniser();
     }, 60_000);
@@ -78,6 +85,7 @@ export class SyncEngine {
       window.removeEventListener('offline', this.surHorsLigne);
     }
     this.desabonner?.();
+    this.finEcoute?.();
     if (this.timer) clearInterval(this.timer);
   }
 
@@ -175,6 +183,8 @@ export class SyncEngine {
       }
     }
     await setMeta('curseurs', curseurs);
+    const recus = this.recus.splice(0);
+    for (const p of recus) this.surPaiementDistant?.(p);
   }
 
   /** Applique une ligne serveur : remplace si rien en attente, sinon fusion champ par champ. */
@@ -182,6 +192,7 @@ export class SyncEngine {
     const tb = tableOf(table);
     const local = (await tb.get(srv.id)) as (Row & { base_fua?: Record<string, string> | null }) | undefined;
     const enAttente = await db.outbox.where('[table+id]').equals([table, srv.id]).count();
+    if (!local && table === 'paiement' && srv.a_distance && srv.statut === 'recu') this.recus.push(srv);
     if (!local || !enAttente) {
       await tb.put({ ...srv, base_fua: srv.field_updated_at ?? {} } as never);
       return;

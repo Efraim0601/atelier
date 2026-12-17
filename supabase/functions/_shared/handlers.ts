@@ -1,6 +1,6 @@
 // Logique serveur partagée entre les Edge Functions Supabase (Deno) et le serveur mock
 // (tools/mock-server.ts, Node). Aucune API propre à Deno ou Node ici : seul `Store` change.
-import { createPaymentAdapter, tokenOpaque, type MoyenMobile, type PaymentAdapter } from '../../../packages/payments/src/index.ts';
+import { createPaymentAdapter, tokenOpaque, type MoyenMobile, type PaymentAdapter } from './payments/index.ts';
 
 type Row = Record<string, unknown> & { id: string; atelier_id: string };
 

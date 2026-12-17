@@ -15,3 +15,8 @@ le Postgres local + serveur mock ci-dessus.
 
 ## SDK Android absent
 `npm run apk` détecte l'absence du SDK et affiche la marche à suivre (voir apps/mobile/README.md).
+
+## Push GitHub refusé (403)
+- `git push` vers `Efraim0601/atelier` renvoie 403 : l'application Claude GitHub n'a pas accès à ce dépôt pour cette organisation.
+- Effet : les commits restent locaux sur `claude/upbeat-cori-4v55i6`, et la PR `build/mvp-v1` → `main` ne peut pas être ouverte.
+- Déblocage (humain) : installer l'app Claude GitHub sur le dépôt (https://github.com/apps/claude/installations/select_target) ou reconnecter GitHub depuis les réglages claude.ai, puis relancer le push.

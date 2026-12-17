@@ -38,3 +38,6 @@ verify_jwt = false
 
 [functions.public-order]
 verify_jwt = false
+
+[functions.pay-initiate]
+verify_jwt = false

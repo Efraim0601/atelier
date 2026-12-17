@@ -34,6 +34,16 @@ async function demarrer() {
     transport = new SupabaseTransport(await getSupabase());
   }
   const engine = new SyncEngine(session ? transport : null, televerserMedias);
+  // Paiement à distance reçu (webhook → serveur → Realtime/SSE → synchro) : notification locale.
+  engine.surPaiementDistant = (p) => {
+    void (async () => {
+      const { db } = await import('./db/db');
+      const { fmtF } = await import('@atelier/core');
+      const c = await db.commande.get(String(p.commande_id));
+      const cl = c ? await db.client.get(c.client_id) : undefined;
+      await afficherNotification(`Paiement reçu · ${fmtF(Number(p.montant))}`, c ? `${cl?.nom ?? ''} — ${c.titre} n° ${c.numero}` : '', `paiement:${p.id}`);
+    })().catch(() => undefined);
+  };
   engine.demarrer();
 
   const rappels = () => void verifierRappels(afficherNotification);

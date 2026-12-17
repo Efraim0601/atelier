@@ -108,3 +108,36 @@ test('09b abonnement — palier Atelier', async ({ page, context }) => {
   await expect(page.getByText('Payer le palier Atelier')).toBeVisible();
   expect(await comparer(page, '09b_abonnement_atelier')).toBeLessThan(SEUIL);
 });
+
+// Page publique (apps/public) : l'atelier de démo est chargé dans le serveur mock, puis un vrai lien est créé.
+const MOCK = 'http://localhost:8787';
+async function ouvrirLien(page: import('@playwright/test').Page) {
+  await page.request.post(`${MOCK}/__reset`);
+  await page.request.post(`${MOCK}/__seed`, { data: { aujourdhui: '2026-12-13' } });
+  // La commande 048 est passée à « Prête » (état du prototype PaiementClient).
+  const r = await page.request.post(`${MOCK}/payment-link`, { headers: { 'x-atelier-id': '0d0a0000-0000-4000-8000-000000000001' }, data: { commande_id: CMD_048 } });
+  const { url } = (await r.json()) as { url: string };
+  await page.request.post(`${MOCK}/__patch`, { data: { table: 'commande', id: CMD_048, champs: { statut_index: 5 } } });
+  await page.goto(url);
+  await expect(page.getByText('Solde à régler')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+test('08 paiement client', async ({ page }) => {
+  await ouvrirLien(page);
+  expect(await comparer(page, '08_paiement')).toBeLessThan(SEUIL);
+});
+
+test('08b paiement client — MTN MoMo', async ({ page }) => {
+  await ouvrirLien(page);
+  await page.getByRole('radio', { name: 'MTN MoMo' }).click();
+  expect(await comparer(page, '08b_paiement_momo')).toBeLessThan(SEUIL);
+});
+
+test('08c paiement client — reçu', async ({ page }) => {
+  await ouvrirLien(page);
+  await page.getByRole('button', { name: 'Payer 15 000 F' }).click();
+  await expect(page.getByText('Paiement reçu')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('0 F — soldée')).toBeVisible();
+  expect(await comparer(page, '08c_paiement_ok')).toBeLessThan(SEUIL);
+});

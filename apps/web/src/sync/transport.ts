@@ -17,6 +17,8 @@ export interface PullResult {
 export interface SyncTransport {
   push(items: PushItem[]): Promise<Row[]>;
   pull(table: TableName, since: string | null, limit: number): Promise<PullResult>;
+  /** Temps réel facultatif : appelle `changement` quand le serveur écrit (paiement reçu…). */
+  ecouter?(changement: () => void): () => void;
 }
 
 /** Transport HTTP vers le serveur mock (tools/mock-server) — même contrat que la RPC Supabase. */
@@ -25,6 +27,14 @@ export class HttpTransport implements SyncTransport {
     private baseUrl: string,
     private atelierId: () => string | null,
   ) {}
+
+  /** Serveur mock : flux SSE /events (équivalent du Realtime Supabase). */
+  ecouter(changement: () => void) {
+    if (typeof EventSource === 'undefined') return () => undefined;
+    const es = new EventSource(`${this.baseUrl}/events?atelier=${encodeURIComponent(this.atelierId() ?? '')}`);
+    es.onmessage = () => changement();
+    return () => es.close();
+  }
 
   async push(items: PushItem[]): Promise<Row[]> {
     const r = await fetch(`${this.baseUrl}/sync/push`, {
