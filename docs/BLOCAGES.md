@@ -1,13 +1,16 @@
 # Blocages
 
-## Déploiement Supabase distant — en attente des secrets
-`SUPABASE_SECRET_KEY`, `SUPABASE_DB_PASSWORD` et `SUPABASE_ACCESS_TOKEN` ne sont pas fournis (et l'hôte
-`*.supabase.co` n'est pas joignable depuis l'environnement de build). Conformément au PROMPT §11 :
-- les migrations sont testées sur un **Postgres 16 local** avec un simulacre de l'environnement Supabase
-  (`npm run test:sql` → `tools/pg/run.sh`) : schéma, RLS par atelier, rôle membre, hook JWT, `sync_push`
-  (fusion + conflits de montants) ;
-- l'app et les tests de bout en bout tournent contre le **serveur mock** (`npm run mock`), même contrat.
-Pour déployer : renseigner `.env`, puis `npm run db:push` et `supabase functions deploy` (docs/RUNBOOK.md).
+## Déploiement Supabase distant — fait le 2026-12-17, reste la clé secrète et l'hébergement
+Déployé via l'API de gestion Supabase (jeton injecté par le proxy de la session, jamais lu) :
+- migrations `20261217000001…03` appliquées (historique aligné sur les noms de fichiers) : 11 tables sous RLS,
+  RPC, hook JWT, Realtime sur 5 tables, buckets `photos`, `notes-vocales`, `logos` ;
+- 5 Edge Functions actives (`payment-link`, `subscription-charge` avec JWT ; `public-order`, `pay-initiate`,
+  `payment-webhook` sans JWT, comme `config.toml`).
+Reste, côté humain :
+- poser `SB_SECRET_KEY` (clé `sb_secret_…`) dans Edge Functions › Secrets ; d'ici là les fonctions retombent
+  sur la clé `service_role` injectée par Supabase ;
+- héberger `apps/web` et `apps/public`, puis poser `PUBLIC_PAY_URL` (secret des fonctions, défaut localhost) ;
+- dashboard : hook « Custom Access Token », e-mail OTP à 6 chiffres, URLs des sites (docs/RUNBOOK.md §1).
 
 ## Docker indisponible
 `supabase start` (instance locale complète) nécessite Docker, absent de l'environnement de build. Remplacé par
