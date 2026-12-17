@@ -9,8 +9,9 @@ Deno.serve(async (req) => {
   if (!atelierId) return json({ error: 'non authentifié' }, 401);
   try {
     const b = await req.json();
-    if (!(b.montant > 0)) return json({ error: 'montant du palier non défini' }, 400);
-    const serveur = new Serveur(supabaseStore(admin), serverConfig());
+    const cfg = serverConfig();
+    if (!(b.montant > 0) && cfg.adapter !== 'mock') return json({ error: 'montant du palier non défini' }, 400);
+    const serveur = new Serveur(supabaseStore(admin), cfg);
     return json(await serveur.souscrire(atelierId, b));
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : String(e) }, 400);

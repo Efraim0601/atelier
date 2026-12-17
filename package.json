@@ -18,11 +18,14 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test --trace off",
-    "seed": "echo 'Le seed de démo se charge dans le navigateur : ouvrir http://localhost:5173/?demo=1'",
+    "seed": "node scripts/seed.mjs",
     "db:push": "node scripts/db-push.mjs",
     "apk": "npm run apk -w apps/mobile",
     "mock": "tsx tools/mock-server.ts",
-    "test:sql": "bash tools/pg/run.sh"
+    "test:sql": "bash tools/pg/run.sh",
+    "dev:all": "node scripts/dev-all.mjs",
+    "icons": "node tools/gen-icons.mjs",
+    "budget": "node tools/budget.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

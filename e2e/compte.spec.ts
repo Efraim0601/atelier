@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-// P1 (mode mock, aucun secret) : premier lancement → création d'atelier en un écran → accueil vide, mode solo.
-test('P1 créer son atelier puis l’exporter', async ({ page }) => {
+// Compte (mode mock, aucun secret) : premier lancement → création d'atelier en un écran → mode solo → export → palier.
+test('créer son atelier, exporter, souscrire un palier', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/compte$/);
   await page.getByLabel('Nom de l’atelier').fill('Atelier Mbida');
@@ -18,8 +18,10 @@ test('P1 créer son atelier puis l’exporter', async ({ page }) => {
   await page.getByRole('button', { name: 'Exporter mes données' }).click();
   expect((await dl).suggestedFilename()).toMatch(/^Atelier-Mbida-\d{4}-\d{2}-\d{2}\.zip$/);
 
-  // Palier payant : prix non publié → message explicite, aucun débit.
+  // Souscription en mobile money (adaptateur Mock) : le palier s'applique à la confirmation du webhook.
   await page.getByRole('button', { name: /^Atelier Recommandé/ }).click();
   await page.getByRole('button', { name: 'Orange Money' }).click();
-  await expect(page.getByText('Tarif du palier en cours de validation', { exact: false })).toBeVisible();
+  await expect(page.getByText('Demande envoyée au 6 77 88 99 00', { exact: false })).toBeVisible();
+  await expect(page.getByText('Palier actuel : Atelier')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('/ 20 clients')).toHaveCount(0);
 });

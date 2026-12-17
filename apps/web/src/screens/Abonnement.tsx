@@ -9,6 +9,7 @@ import { BottomNav, ECRAN } from '../ui/BottomNav';
 import { IconNuageOk } from '../ui/icons';
 import { useAujourdhui, useSession, useSync } from '../lib/session';
 import { souscrire } from '../lib/api';
+import { config } from '../lib/config';
 import { telechargerExport } from '../lib/export';
 
 const PALIERS: { id: Palier; nom: string; desc: string; per: string; reco: boolean }[] = [
@@ -46,7 +47,9 @@ export function Abonnement() {
   async function payer(moyen: 'om' | 'momo') {
     setInfo(null);
     if (!cible || cible === 'gratuit' || !session) return;
-    const mensuel = PRIX_PALIERS[cible].montant;
+    // Prix non publié (`[PRIX]`) : en mode mock (démo, tests), on simule un paiement à 0 F pour
+    // dérouler le parcours complet ; avec un vrai agrégateur, aucun débit n'est lancé.
+    const mensuel = PRIX_PALIERS[cible].montant ?? (config.syncMode === 'mock' ? 0 : null);
     if (mensuel === null) {
       setInfo('Tarif du palier en cours de validation : le paiement ouvrira dès que le prix sera publié.');
       return;

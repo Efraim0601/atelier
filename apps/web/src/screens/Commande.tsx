@@ -179,7 +179,7 @@ export function CommandeDetail() {
 
       <div className="scroll" style={css('flex:1;overflow:auto;padding:12px 16px 12px;display:flex;flex-direction:column;gap:12px')}>
         {(cmd.conflits ?? []).map((k) => (
-          <div key={k.champ} role="alert" style={css('background:#FDECEA;border:1px solid #F4C7C0;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0')}>
+          <div key={k.champ} role="alert" style={css('background:#FDECEA;border:1px solid #FBE3D6;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0')}>
             <div style={css('font-size:13px;font-weight:700;color:#9A1F12')}>Modification en conflit · {k.champ === 'prix_total' ? 'prix' : k.champ}</div>
             <div style={css('display:flex;gap:8px')}>
               <button onClick={() => void resoudre(k.champ, k.local)} style={css('flex:1;height:40px;border-radius:10px;border:1.5px solid #D9D3C7;background:#fff;font:600 13px Inter,sans-serif;cursor:pointer;color:#1A1A1A')}>
