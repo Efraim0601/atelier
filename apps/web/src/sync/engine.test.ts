@@ -142,8 +142,7 @@ describe('SyncEngine', () => {
   it('une synchro finie après la coupure réseau ne remet pas « en ligne »', async () => {
     useDatabase(new AtelierDB('coupure'));
     const t = new HttpTransport(base, () => ATELIER);
-    let engine!: SyncEngine;
-    engine = new SyncEngine({
+    const engine: SyncEngine = new SyncEngine({
       push: async (i) => {
         const r = await t.push(i);
         // the `offline` event arrives while the request is in flight
