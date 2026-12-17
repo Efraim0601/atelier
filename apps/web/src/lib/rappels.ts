@@ -72,9 +72,14 @@ export async function demanderPermission() {
   if (typeof Notification !== 'undefined' && Notification.permission === 'default') await Notification.requestPermission();
 }
 
+/** Dans l'APK, Capacitor injecte `window.Capacitor` : on n'importe le plugin que là (aucun chargement réseau sur le web). */
+function estNatif(): boolean {
+  const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return !!cap?.isNativePlatform?.();
+}
+
 async function planifierNatif(rs: Rappel[]) {
-  const { Capacitor } = await import('@capacitor/core');
-  if (!Capacitor.isNativePlatform()) return;
+  if (!estNatif()) return;
   const { LocalNotifications } = await import('@capacitor/local-notifications');
   await LocalNotifications.requestPermissions();
   await LocalNotifications.schedule({

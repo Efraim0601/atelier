@@ -91,3 +91,11 @@ n'apporterait rien à cette échelle et alourdirait chaque écriture.
 | @supabase/supabase-js | back-end imposé, chargé à la demande | hors bundle initial |
 | fflate | export ZIP côté client, chargé à la demande | ~8 Ko |
 | @capacitor/core + local-notifications | notifications natives APK, chargés à la demande | hors bundle initial |
+
+## Étape 3 — Commandes
+- **Choix du jeu de mesures** (Nouvelle commande) : le prototype n'affiche que « Mesures liées : jeu « X » ». Un `<select>` natif transparent est posé sur cette ligne quand le client a plusieurs jeux : aucun élément visuel ajouté.
+- **Feuille « Encaisser »** et **bandeau de conflit** : absents du prototype mais exigés par le cahier des charges (encaissement manuel, conflits de montant jamais écrasés). Ils reprennent strictement les styles existants (cartes blanches, bordures #E6E1D6/#D9D3C7, vert #155E4A, rouge #9A1F12/#FDECEA).
+- **Retour à une étape passée** : tap sur une étape cochée → confirmation native (`window.confirm`), les étapes suivantes perdent leur horodatage.
+- **Lien de paiement** : en ligne seulement ; il crée (ou réutilise) le lien actif puis ouvre le panneau WhatsApp avec le message « prête » (si l'étape est Prête) ou « relance solde », `{lien}` rempli. Hors ligne ou en blocage doux : message explicite sous les boutons.
+- **Notifications natives** : le plugin Capacitor n'est importé que si `window.Capacitor.isNativePlatform()` — aucun chargement réseau côté PWA (l'import échouait hors ligne en dev).
+- Tests unitaires en fuseau `Africa/Douala` (vitest.config.ts) : les rappels tombent à 8 h heure locale.

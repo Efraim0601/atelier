@@ -48,4 +48,44 @@ test('03b mesures homme', async ({ page, context }) => {
   expect(await comparer(page, '03b_mesures_homme')).toBeLessThan(SEUIL);
 });
 
-export { CMD_048 };
+async function remplirCommande(page: import('@playwright/test').Page, acompte: string) {
+  await page.getByPlaceholder('Ex. robe kaba, pagne wax bleu, manches ballon').fill('Robe kaba, pagne wax bleu, manches ballon');
+  await page.getByLabel('Prix total (FCFA)').fill('45000');
+  await page.getByLabel('Acompte reçu (FCFA)').fill(acompte);
+  await page.locator('textarea').blur();
+}
+
+test('04 nouvelle commande', async ({ page, context }) => {
+  await ouvrirDemo(page, `/commandes/nouvelle?client=${ABENA}`, { context });
+  await remplirCommande(page, '20000');
+  await expect(page.getByText('Abena Clarisse')).toBeVisible();
+  expect(await comparer(page, '04_nouvelle')).toBeLessThan(SEUIL);
+});
+
+test('04b nouvelle commande — acompte', async ({ page, context }) => {
+  await ouvrirDemo(page, `/commandes/nouvelle?client=${ABENA}`, { context });
+  await remplirCommande(page, '30000');
+  await page.getByRole('button', { name: '+14 j' }).click();
+  expect(await comparer(page, '04b_nouvelle_acompte')).toBeLessThan(SEUIL);
+});
+
+test('05 commande', async ({ page, context }) => {
+  await ouvrirDemo(page, `/commandes/${CMD_048}`, { context });
+  await expect(page.getByText('Acompte · 2 déc. · espèces')).toBeVisible();
+  expect(await comparer(page, '05_commande')).toBeLessThan(SEUIL);
+});
+
+test('05b commande — message WhatsApp', async ({ page, context }) => {
+  await ouvrirDemo(page, `/commandes/${CMD_048}`, { context });
+  await page.getByRole('button', { name: 'Passer à « Retouches »' }).click();
+  await expect(page.getByText('votre commande avance', { exact: false })).toBeVisible();
+  expect(await comparer(page, '05b_commande_wa')).toBeLessThan(SEUIL);
+});
+
+test('05c commande — prête', async ({ page, context }) => {
+  await ouvrirDemo(page, `/commandes/${CMD_048}`, { context });
+  await page.getByRole('button', { name: 'Passer à « Retouches »' }).click();
+  await page.getByRole('button', { name: 'Passer à « Prête »' }).click();
+  await expect(page.getByText('Vous pouvez régler ici : [lien]', { exact: false })).toBeVisible();
+  expect(await comparer(page, '05c_commande_prete')).toBeLessThan(SEUIL);
+});

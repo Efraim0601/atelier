@@ -1,3 +1,4 @@
+process.env.TZ = 'Africa/Douala'; // heure locale des ateliers (rappels à 8 h)
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({

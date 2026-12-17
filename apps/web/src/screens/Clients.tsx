@@ -1,6 +1,6 @@
 // Clients. Source : design/prototype/Clients.dc.html
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { fmtF, initiales } from '@atelier/core';
 import { db } from '../db/db';
@@ -13,6 +13,8 @@ import { lignesClients, rechercher } from '../lib/clients';
 export function Clients() {
   const { estPatron } = useSession();
   const [q, setQ] = useState('');
+  const [sp] = useSearchParams();
+  const pourCommande = sp.get('pour') === 'commande';
   const data = useLiveQuery(async () => {
     const [clients, jeux, commandes, paiements] = await Promise.all([db.client.toArray(), db.jeu_mesures.toArray(), db.commande.toArray(), db.paiement.toArray()]);
     return lignesClients(clients, jeux, commandes, paiements);
@@ -43,7 +45,7 @@ export function Clients() {
       <div className="scroll" style={css('flex:1;overflow:hidden;padding:12px 20px 0;display:flex;flex-direction:column;gap:8px;overflow-y:auto')}>
         <div style={css('font-size:11px;font-weight:700;letter-spacing:.08em;color:#6B675F;text-transform:uppercase;padding:4px 2px')}>{clients.length} client(s)</div>
         {clients.map((c) => (
-          <Link key={c.id} to={`/clients/${c.id}`} style={css('display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E6E1D6;border-radius:14px;padding:12px 14px;color:#1A1A1A;min-height:64px;box-sizing:border-box;flex-shrink:0')}>
+          <Link key={c.id} to={pourCommande ? `/commandes/nouvelle?client=${c.id}` : `/clients/${c.id}`} style={css('display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E6E1D6;border-radius:14px;padding:12px 14px;color:#1A1A1A;min-height:64px;box-sizing:border-box;flex-shrink:0')}>
             <div style={css(`width:42px;height:42px;border-radius:50%;background:${c.couleur_avatar};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0`)}>{initiales(c.nom)}</div>
             <div style={css('flex:1;min-width:0;display:flex;flex-direction:column;gap:2px')}>
               <div style={css('font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')}>{c.nom}</div>
