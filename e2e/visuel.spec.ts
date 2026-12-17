@@ -95,3 +95,16 @@ test('06 caisse', async ({ page, context }) => {
   await expect(page.getByText('138 000 F')).toBeVisible();
   expect(await comparer(page, '06_caisse')).toBeLessThan(SEUIL);
 });
+
+test('09 abonnement', async ({ page, context }) => {
+  await ouvrirDemo(page, '/atelier', { context });
+  await expect(page.getByText('Sauvegarde cloud active')).toBeVisible();
+  expect(await comparer(page, '09_abonnement')).toBeLessThan(SEUIL);
+});
+
+test('09b abonnement — palier Atelier', async ({ page, context }) => {
+  await ouvrirDemo(page, '/atelier', { context });
+  await page.getByRole('button', { name: /^Atelier Recommandé/ }).click();
+  await expect(page.getByText('Payer le palier Atelier')).toBeVisible();
+  expect(await comparer(page, '09b_abonnement_atelier')).toBeLessThan(SEUIL);
+});

@@ -1,0 +1,25 @@
+import { test, expect } from '@playwright/test';
+
+// P1 (mode mock, aucun secret) : premier lancement → création d'atelier en un écran → accueil vide, mode solo.
+test('P1 créer son atelier puis l’exporter', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/compte$/);
+  await page.getByLabel('Nom de l’atelier').fill('Atelier Mbida');
+  await page.getByLabel('Votre nom').fill('Mbida Jeanne');
+  await page.getByLabel('Téléphone (WhatsApp)').fill('6 77 88 99 00');
+  await page.getByRole('button', { name: 'Créer mon atelier' }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto('/atelier');
+  await expect(page.getByRole('heading', { name: 'Atelier Mbida' })).toBeVisible();
+  await expect(page.getByText('Yaoundé · FCFA · 1 utilisateur (mode solo)')).toBeVisible();
+  await expect(page.getByText('0 / 20 clients')).toBeVisible();
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exporter mes données' }).click();
+  expect((await dl).suggestedFilename()).toMatch(/^Atelier-Mbida-\d{4}-\d{2}-\d{2}\.zip$/);
+
+  // Palier payant : prix non publié → message explicite, aucun débit.
+  await page.getByRole('button', { name: /^Atelier Recommandé/ }).click();
+  await page.getByRole('button', { name: 'Orange Money' }).click();
+  await expect(page.getByText('Tarif du palier en cours de validation', { exact: false })).toBeVisible();
+});

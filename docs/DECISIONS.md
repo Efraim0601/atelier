@@ -104,3 +104,9 @@ n'apporterait rien à cette échelle et alourdirait chaque écriture.
 - **Une ligne par client** dans « Qui me doit combien » (le prototype en montre une par client) : les restes de ses commandes s'additionnent, l'info affichée est celle de la commande au plus gros reste.
 - **Vue Mois** : les barres deviennent hebdomadaires (S1…S5) et le libellé « Encaissé · décembre » reprend le mois courant.
 - **Relance** : tap sur WhatsApp → si en ligne et hors blocage doux, le lien de paiement est créé (ou réutilisé) puis inséré dans le message `relance_solde` ; hors ligne, « [lien] » reste visible. Un enfant sans téléphone est relancé via le numéro du parent.
+
+## Étape 5 — Abonnement et compte
+- **« 1 utilisateur (mode solo) »** compte les **comptes qui se connectent** (patron + membres ayant rejoint par invitation). Les membres sans compte (apprenti sur le téléphone du patron, invitation en attente) restent assignables sans faire sortir du mode solo — c'est le cas de l'atelier de démo, cohérent avec la capture 09.
+- **Paiement d'un palier** : tant que `PRIX_PALIERS` vaut `[PRIX]` (montant inconnu), aucun débit n'est lancé ; un message explicite s'affiche (docs/TODO-PRODUIT.md). Le libellé « annuel : 2 mois offerts » bascule mensuel ↔ annuel (10 × le mensuel). Le numéro débité est celui de l'atelier.
+- **Compte** : écran absent du prototype, réduit à un formulaire (nom, votre nom, ville, téléphone) + e-mail/code en mode Supabase, dans les styles existants. Le cahier des charges (§ A) autorise « téléphone + code OTP, ou email » : l'OTP e-mail est retenu car il ne demande aucun fournisseur SMS payant. Lien d'invitation : `/compte?invitation=<id utilisateur>`.
+- **Export** : ZIP local (JSON par table, `clients.csv` et `commandes.csv` au format Excel FR, médias locaux), généré hors ligne ; fflate chargé à la demande.
