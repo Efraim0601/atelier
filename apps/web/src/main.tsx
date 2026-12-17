@@ -1,0 +1,53 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './ui/global.css';
+import { App } from './App';
+import { SyncEngine } from './sync/engine';
+import { HttpTransport } from './sync/transport';
+import { getMeta } from './db/db';
+import { config } from './lib/config';
+import { chargerDemo } from './demo/seed';
+import { afficherNotification, verifierRappels } from './lib/rappels';
+import { televerserMedias } from './lib/medias';
+import type { Session } from './lib/session';
+
+async function demarrer() {
+  const params = new URLSearchParams(location.search);
+  if (params.has('demo')) {
+    await chargerDemo({ enAttente: Number(params.get('attente') ?? 3) });
+    params.delete('demo');
+    params.delete('attente');
+    history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : ''));
+  }
+
+  const session = await getMeta<Session | null>('session', null);
+  const atelierId = () => session?.atelier_id ?? null;
+  let transport = null;
+  if (config.syncMode === 'mock') transport = new HttpTransport(config.mockUrl, atelierId);
+  else if (config.syncMode === 'supabase' && session && !session.demo) {
+    const { getSupabase } = await import('./lib/supabase');
+    const { SupabaseTransport } = await import('./sync/supabase');
+    transport = new SupabaseTransport(await getSupabase());
+  }
+  const engine = new SyncEngine(session ? transport : null, televerserMedias);
+  engine.demarrer();
+
+  const rappels = () => void verifierRappels(afficherNotification);
+  rappels();
+  setInterval(rappels, 60_000);
+
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && !params.has('nosw')) {
+    navigator.serviceWorker.register('/sw.js', { type: 'module' }).then(async (reg) => {
+      const r = reg as ServiceWorkerRegistration & { periodicSync?: { register(tag: string, o: { minInterval: number }): Promise<void> } };
+      await r.periodicSync?.register('rappels', { minInterval: 60 * 60 * 1000 }).catch(() => undefined);
+    });
+  }
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App engine={engine} />
+    </StrictMode>,
+  );
+}
+
+void demarrer();
