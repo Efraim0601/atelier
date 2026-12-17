@@ -1,0 +1,43 @@
+# Configuration Supabase CLI (projet distant : pobmfjsjcpdtarcyfcfz, voir docs/RUNBOOK.md)
+project_id = "os-atelier"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173", "http://localhost:5174"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+otp_length = 6
+otp_expiry = 600
+
+[auth.sms]
+# OTP SMS : nécessite un fournisseur (Twilio/MessageBird/Vonage) — voir docs/TODO-PRODUIT.md
+enable_signup = false
+
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/public/custom_access_token_hook"
+
+[storage]
+enabled = true
+
+[functions.payment-webhook]
+verify_jwt = false
+
+[functions.public-order]
+verify_jwt = false
+
+[functions.pay-initiate]
+verify_jwt = false

@@ -1,0 +1,40 @@
+import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
+import pixelmatch from 'pixelmatch';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+
+/** Date du prototype : samedi soir 13 déc. 2026, 18:42 (« Bonsoir », « Demain · 14 déc. »). */
+export const DATE_PROTO = new Date('2026-12-13T18:42:00+01:00');
+
+export async function ouvrirDemo(page: Page, chemin = '/', opts: { attente?: number; context?: BrowserContext; enLigne?: boolean; sync?: boolean } = {}) {
+  await page.clock.setFixedTime(DATE_PROTO);
+  await page.goto(`/?demo=1&attente=${opts.attente ?? 3}${opts.sync ? '' : '&nosync=1'}`);
+  await expect(page.locator('#root')).not.toBeEmpty();
+  if (chemin !== '/') {
+    await page.evaluate((c) => {
+      history.pushState(null, '', c);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, chemin);
+  }
+  if (opts.context && !opts.enLigne) await opts.context.setOffline(true);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+export const SEUIL = 0.015;
+
+/** Compare l'écran à design/captures/<nom>.png (390×844 @2x). Renvoie la part de pixels différents. */
+export async function comparer(page: Page, nom: string): Promise<number> {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(150);
+  const shot = PNG.sync.read(await page.screenshot({ animations: 'disabled', caret: 'hide' }));
+  const ref = PNG.sync.read(readFileSync(`design/captures/${nom}.png`));
+  const { width, height } = ref;
+  const diff = new PNG({ width, height });
+  const n = pixelmatch(ref.data, shot.data, diff.data, width, height, { threshold: 0.1, includeAA: false });
+  const ratio = n / (width * height);
+  mkdirSync('test-results/visuel', { recursive: true });
+  writeFileSync(`test-results/visuel/${nom}.actual.png`, PNG.sync.write(shot));
+  writeFileSync(`test-results/visuel/${nom}.diff.png`, PNG.sync.write(diff));
+  console.log(`[visuel] ${nom}: ${(ratio * 100).toFixed(2)} %`);
+  return ratio;
+}
