@@ -127,3 +127,8 @@ n'apporterait rien à cette échelle et alourdirait chaque écriture.
 - **Navigation d'un membre** : 3 onglets (Commandes, Clients, « Mes tâches ») — le prototype ne montre que la barre du patron ; l'icône « assigner » existante est réutilisée.
 - **Permissions côté app** : un membre ne voit ni Caisse ni Atelier, ni le bloc Paiement d'une commande ; il avance les étapes jusqu'à « Prête » (livraison réservée au patron). Côté serveur, la RLS interdit déjà paiements et caisse aux membres (tests SQL).
 - **Ajout de membre** (« + Ajouter un membre », lien discret sous la liste) : fiche créée localement (assignable hors ligne) puis invitation WhatsApp `/compte?invitation=<id>` consommée par `rejoindre_atelier`.
+
+## Étape 8 — Capacitor
+- **Capacitor 8** plutôt que 9 : le CLI 9 exige Node ≥ 24, et Node 22 LTS est la version la plus répandue (et celle de ce serveur).
+- **Icônes** : un seul dessin source (`apps/web/public/icon.svg`, vert #155E4A, règle crème, pastille ocre #D9822B, couleurs du prototype) rendu en PNG par Chromium (`node tools/gen-icons.mjs`) : 192, 512, 512 maskable (zone sûre 80 %), apple-touch-icon, lanceur Android 1024 et premier plan adaptatif. Écran de démarrage : fond #F5F2EC, icône au centre.
+- Le dossier `apps/mobile/android/` est généré par `npm run apk` et ignoré par git (reproductible, pas de binaires dans le dépôt).

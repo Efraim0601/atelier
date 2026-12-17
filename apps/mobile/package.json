@@ -7,9 +7,10 @@
     "apk": "node scripts/apk.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "^9.2.0",
+    "@capacitor/android": "^8.7.1",
     "@capacitor/cli": "^8.7.1",
-    "@capacitor/core": "^9.2.0",
-    "@capacitor/local-notifications": "^9.0.0"
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/splash-screen": "^8.0.2"
   }
 }
