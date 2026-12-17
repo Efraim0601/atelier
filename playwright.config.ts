@@ -15,6 +15,8 @@ export default defineConfig({
     timezoneId: 'Africa/Douala',
     locale: 'fr-FR',
     trace: 'off',
+    // Grayscale, unhinted text whatever the machine: the captures have no subpixel fringes.
+    launchOptions: { args: ['--disable-lcd-text', '--font-render-hinting=none'] },
   },
   webServer: [
     {
