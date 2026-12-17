@@ -99,3 +99,8 @@ n'apporterait rien à cette échelle et alourdirait chaque écriture.
 - **Lien de paiement** : en ligne seulement ; il crée (ou réutilise) le lien actif puis ouvre le panneau WhatsApp avec le message « prête » (si l'étape est Prête) ou « relance solde », `{lien}` rempli. Hors ligne ou en blocage doux : message explicite sous les boutons.
 - **Notifications natives** : le plugin Capacitor n'est importé que si `window.Capacitor.isNativePlatform()` — aucun chargement réseau côté PWA (l'import échouait hors ligne en dev).
 - Tests unitaires en fuseau `Africa/Douala` (vitest.config.ts) : les rappels tombent à 8 h heure locale.
+
+## Étape 4 — Caisse
+- **Une ligne par client** dans « Qui me doit combien » (le prototype en montre une par client) : les restes de ses commandes s'additionnent, l'info affichée est celle de la commande au plus gros reste.
+- **Vue Mois** : les barres deviennent hebdomadaires (S1…S5) et le libellé « Encaissé · décembre » reprend le mois courant.
+- **Relance** : tap sur WhatsApp → si en ligne et hors blocage doux, le lien de paiement est créé (ou réutilisé) puis inséré dans le message `relance_solde` ; hors ligne, « [lien] » reste visible. Un enfant sans téléphone est relancé via le numéro du parent.

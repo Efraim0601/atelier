@@ -15,6 +15,7 @@ export function parseMontant(s: string | number | null | undefined): number {
   return parseInt(String(s ?? '').replace(/\D/g, ''), 10) || 0;
 }
 
+export const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 export const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 /** Date locale → 'YYYY-MM-DD'. */

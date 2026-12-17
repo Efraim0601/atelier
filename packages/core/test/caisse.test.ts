@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lignesRecouvrement, resteARecouvrer } from '../src/caisse';
+import { lignesRecouvrement, regrouperParClient, resteARecouvrer } from '../src/caisse';
 import { initEtapes, ETAPES_DEFAUT } from '../src/metier';
 import type { Client, Commande, Paiement } from '../src/types';
 
@@ -46,5 +46,20 @@ describe('qui me doit combien', () => {
     expect(l.at(-1)).toMatchObject({ reste: 0, info: 'Ensemble · livrée, soldée', c: '#0B6B3F' });
     expect(infos).not.toContain('Jupe · livrée, soldée');
     expect(resteARecouvrer(l)).toBe(40000 + 25000 + 15000 + 8000 + 9000 + 9000 + 7000 + 6000 + 5000);
+
+    // Une ligne par client : Z cumule ses 5 commandes, l'info est celle du plus gros reste.
+    const g = regrouperParClient(l);
+    expect(g.map((x) => [x.client.nom, x.reste])).toEqual([
+      ['F', 40000],
+      ['Z', 36000],
+      ['T', 25000],
+      ['A', 15000],
+      ['E', 8000],
+      ['N', 0],
+    ]);
+    expect(g[1]!.info).toBe('Kaba · prête');
+    expect(resteARecouvrer(g)).toBe(resteARecouvrer(l));
+    // À reste égal : ordre alphabétique.
+    expect(regrouperParClient([l[4]!, { ...l[4]!, client: client('b', 'B') }]).map((x) => x.client.nom)).toEqual(['B', l[4]!.client.nom]);
   });
 });

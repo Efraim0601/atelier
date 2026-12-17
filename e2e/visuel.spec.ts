@@ -89,3 +89,9 @@ test('05c commande — prête', async ({ page, context }) => {
   await expect(page.getByText('Vous pouvez régler ici : [lien]', { exact: false })).toBeVisible();
   expect(await comparer(page, '05c_commande_prete')).toBeLessThan(SEUIL);
 });
+
+test('06 caisse', async ({ page, context }) => {
+  await ouvrirDemo(page, '/caisse', { context });
+  await expect(page.getByText('138 000 F')).toBeVisible();
+  expect(await comparer(page, '06_caisse')).toBeLessThan(SEUIL);
+});

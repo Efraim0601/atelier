@@ -64,3 +64,17 @@ function infoLigne(c: Commande, etat: ReturnType<typeof etatCommande>, aujourdhu
 export function resteARecouvrer(lignes: LigneRecouvrement[]): number {
   return lignes.reduce((s, l) => s + l.reste, 0);
 }
+
+/**
+ * Une ligne par client, comme le prototype. Entrée triée par reste décroissant (lignesRecouvrement) :
+ * la commande au plus gros reste porte l'info, les restes du client s'additionnent.
+ */
+export function regrouperParClient(lignes: LigneRecouvrement[]): LigneRecouvrement[] {
+  const m = new Map<string, LigneRecouvrement>();
+  for (const l of lignes) {
+    const deja = m.get(l.client.id);
+    if (deja) deja.reste += l.reste;
+    else m.set(l.client.id, { ...l });
+  }
+  return [...m.values()].sort((a, b) => b.reste - a.reste || a.client.nom.localeCompare(b.client.nom));
+}
