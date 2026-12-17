@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -6,9 +6,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 /** Date du prototype : samedi soir 13 déc. 2026, 18:42 (« Bonsoir », « Demain · 14 déc. »). */
 export const DATE_PROTO = new Date('2026-12-13T18:42:00+01:00');
 
-export async function ouvrirDemo(page: Page, chemin = '/', opts: { attente?: number } = {}) {
+export async function ouvrirDemo(page: Page, chemin = '/', opts: { attente?: number; context?: BrowserContext; enLigne?: boolean; sync?: boolean } = {}) {
   await page.clock.setFixedTime(DATE_PROTO);
-  await page.goto(`/?demo=1&attente=${opts.attente ?? 3}`);
+  await page.goto(`/?demo=1&attente=${opts.attente ?? 3}${opts.sync ? '' : '&nosync=1'}`);
   await expect(page.locator('#root')).not.toBeEmpty();
   if (chemin !== '/') {
     await page.evaluate((c) => {
@@ -16,6 +16,7 @@ export async function ouvrirDemo(page: Page, chemin = '/', opts: { attente?: num
       dispatchEvent(new PopStateEvent('popstate'));
     }, chemin);
   }
+  if (opts.context && !opts.enLigne) await opts.context.setOffline(true);
   await page.evaluate(() => document.fonts.ready);
 }
 

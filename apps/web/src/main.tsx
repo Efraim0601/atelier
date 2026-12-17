@@ -13,6 +13,9 @@ import type { Session } from './lib/session';
 
 async function demarrer() {
   const params = new URLSearchParams(location.search);
+  // Démo figée (régression visuelle) : pas de synchro pendant la session de l'onglet.
+  if (params.has('nosync')) sessionStorage.setItem('nosync', '1');
+  params.delete('nosync');
   if (params.has('demo')) {
     await chargerDemo({ enAttente: Number(params.get('attente') ?? 3) });
     params.delete('demo');
@@ -22,8 +25,9 @@ async function demarrer() {
 
   const session = await getMeta<Session | null>('session', null);
   const atelierId = () => session?.atelier_id ?? null;
-  let transport = null;
-  if (config.syncMode === 'mock') transport = new HttpTransport(config.mockUrl, atelierId);
+  let transport: import('./sync/transport').SyncTransport | null = null;
+  if (sessionStorage.getItem('nosync')) transport = null;
+  else if (config.syncMode === 'mock') transport = new HttpTransport(config.mockUrl, atelierId);
   else if (config.syncMode === 'supabase' && session && !session.demo) {
     const { getSupabase } = await import('./lib/supabase');
     const { SupabaseTransport } = await import('./sync/supabase');
