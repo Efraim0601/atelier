@@ -40,6 +40,9 @@ Produit `dist-site/` : l'app sur `/`, la page de paiement sur `/p/…`. Aucune v
   construit le site et affiche le lien. Sans domaine, l'adresse est `https://<ip>.sslip.io`. Relancer la même
   commande met à jour ; versions dans `/opt/atelier/versions`, configuration dans `/etc/caddy/conf.d/atelier.caddy`.
   `BRANCHE=…` choisit la branche déployée.
+  Si 80/443 appartiennent à un **Caddy dans Docker**, le site tourne dans le conteneur `atelier-web` et un bloc
+  `# >>> atelier` est ajouté au Caddyfile de ce proxy (sauvegardes dans `/opt/atelier/sauvegardes`). Si ce proxy est
+  redéployé avec un nouveau Caddyfile, le bloc disparaît : relancer le script, ou l'ajouter au dépôt du proxy.
 
   ```bash
   curl -fsSL https://raw.githubusercontent.com/Efraim0601/atelier/claude/cool-cray-8n29a0/deploy/vps.sh -o vps.sh && sudo bash vps.sh
