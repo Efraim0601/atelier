@@ -36,6 +36,14 @@ npm run build:site
 Produit `dist-site/` : l'app sur `/`, la page de paiement sur `/p/…`. Aucune variable n'est nécessaire
 (valeurs publiques de `.env.example`, mode Supabase) ; une variable `VITE_*` définie chez l'hébergeur a priorité.
 
+- **VPS Ubuntu/Debian** (ports 80 et 443 ouverts et libres) — `deploy/vps.sh` installe Caddy (HTTPS automatique),
+  construit le site et affiche le lien. Sans domaine, l'adresse est `https://<ip>.sslip.io`. Relancer la même
+  commande met à jour ; versions dans `/opt/atelier/versions`, configuration dans `/etc/caddy/conf.d/atelier.caddy`.
+  `BRANCHE=…` choisit la branche déployée.
+
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/Efraim0601/atelier/claude/cool-cray-8n29a0/deploy/vps.sh -o vps.sh && sudo bash vps.sh
+  ```
 - **Netlify, sans Git** : déposer le dossier `dist-site` sur https://app.netlify.com/drop.
 - **Netlify ou Vercel, avec Git** : importer le dépôt et choisir la branche ; `netlify.toml` / `vercel.json`
   donnent la commande et le dossier. Chaque push redéploie.
