@@ -16,6 +16,7 @@ jobs:
       - run: npm run test:coverage
       - run: npm run build
       - run: npm run budget
+      - run: npm run build:site
 
   sql:
     # Migrations + RLS sur un Postgres jetable (binaires PostgreSQL préinstallés sur ubuntu-latest).

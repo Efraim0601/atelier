@@ -16,6 +16,7 @@ import {
 } from '@atelier/core';
 import { MODELES_DEFAUT, rendreMessage } from '@atelier/messages';
 import { db } from '../db/db';
+import { lienPublic } from './lien';
 import { horloge, nouvelle, nowISO, write } from '../db/repo';
 import { toISODate } from '@atelier/core';
 
@@ -47,7 +48,7 @@ export function varsCommande(c: Commande, client: Client | undefined, atelier: A
     montant: fmtF(reste(c.prix_total, paiements)),
     date: fmtJourMois(c.date_remise),
     etape: c.etapes[c.statut_index]?.libelle ?? '',
-    lien: lien ?? undefined,
+    lien: lien ? lienPublic(lien) : undefined,
   };
 }
 

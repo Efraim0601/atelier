@@ -31,6 +31,15 @@ du tailleur Bertrand. Sans `?demo=1`, l'écran Compte permet de créer son propr
 `npm run dev:all` lance le serveur mock de synchro et de paiement (8787), l'app atelier (5173)
 et la page publique de paiement (5174).
 
+## Déployer la version web
+
+```bash
+npm run build:site
+```
+
+Puis déposer `dist-site/` sur https://app.netlify.com/drop, ou importer le dépôt dans Netlify / Vercel
+(configuration fournie). Détails : `docs/RUNBOOK.md` §2.
+
 ## Tests
 
 ```bash

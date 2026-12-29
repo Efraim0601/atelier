@@ -105,7 +105,7 @@ export function Compte() {
         ) : (
           <button
             disabled={code.length < 6 || envoi}
-            onClick={() => void agir(() => verifierCode(email, code, mode === 'creer' ? { creer: infos } : { invitation: invitation ?? '' }), entrer)}
+            onClick={() => void agir(() => verifierCode(email, code, mode === 'creer' ? { creer: infos } : invitation ? { invitation } : { existant: true }), entrer)}
             style={css(BOUTON)}
           >
             Valider le code

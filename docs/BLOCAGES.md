@@ -9,7 +9,7 @@ Déployé via l'API de gestion Supabase (jeton injecté par le proxy de la sessi
 Reste, côté humain :
 - poser `SB_SECRET_KEY` (clé `sb_secret_…`) dans Edge Functions › Secrets ; d'ici là les fonctions retombent
   sur la clé `service_role` injectée par Supabase ;
-- héberger `apps/web` et `apps/public`, puis poser `PUBLIC_PAY_URL` (secret des fonctions, défaut localhost) ;
+- héberger `dist-site/` (`npm run build:site`, RUNBOOK §2) ; `PUBLIC_PAY_URL` n'est plus nécessaire pour la version web ;
 - dashboard : hook « Custom Access Token », e-mail OTP à 6 chiffres, URLs des sites (docs/RUNBOOK.md §1).
 
 ## Docker indisponible

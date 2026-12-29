@@ -66,11 +66,20 @@ export async function envoyerCode(email: string) {
 }
 
 /** Vérifie le code reçu par e-mail puis rattache le compte à un atelier (créé ou rejoint). */
-export async function verifierCode(email: string, code: string, cible: { creer: InfosAtelier } | { invitation: string }): Promise<Session> {
+export async function verifierCode(email: string, code: string, cible: { creer: InfosAtelier } | { invitation: string } | { existant: true }): Promise<Session> {
   const { getSupabase } = await import('./supabase');
   const sb = await getSupabase();
   const { data, error } = await sb.auth.verifyOtp({ email, token: code, type: 'email' });
   if (error || !data.user) throw error ?? new Error('code invalide');
+  // Compte déjà rattaché (nouvel appareil) : on rouvre son atelier, sans invitation.
+  if ('existant' in cible) {
+    const u = await sb.from('utilisateur').select('id, atelier_id').eq('auth_user_id', data.user.id).is('deleted_at', null).maybeSingle();
+    if (u.error) throw u.error;
+    if (!u.data) throw new Error('Aucun atelier n’est lié à cet e-mail. Créez un atelier ou ouvrez votre lien d’invitation.');
+    const s: Session = { atelier_id: u.data.atelier_id as string, utilisateur_id: u.data.id as string };
+    await setMeta('session', s);
+    return s;
+  }
   const r =
     'creer' in cible
       ? await sb.rpc('creer_atelier', { p_nom: cible.creer.nom, p_ville: cible.creer.ville, p_nom_patron: cible.creer.patron })

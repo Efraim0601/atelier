@@ -27,23 +27,30 @@ Réglages à faire une fois dans le dashboard (non scriptables sans droits d'adm
 
 Tests locaux équivalents sans Docker : `npm run test:sql` (Postgres 16 jetable).
 
-## 2. Hébergement statique (Cloudflare Pages, Netlify ou Vercel)
+## 2. Hébergement : un seul site (app + page de paiement)
 
-| Site | Commande de build | Dossier publié | Réécriture SPA |
-|---|---|---|---|
-| `apps/web` | `npm ci && npm run build -w apps/web` | `apps/web/dist` | `/*` → `/index.html` |
-| `apps/public` | `npm ci && npm run build -w apps/public` | `apps/public/dist` | `/p/*` → `/index.html` (fichier `_redirects` fourni) |
+```bash
+npm run build:site
+```
 
-Variables de build (publiques) :
-`VITE_SYNC_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_PUBLIC_PAY_URL`
-(URL de `apps/public`) ; pour `apps/public` : `VITE_API_MODE=supabase` + les deux variables Supabase.
+Produit `dist-site/` : l'app sur `/`, la page de paiement sur `/p/…`. Aucune variable n'est nécessaire
+(valeurs publiques de `.env.example`, mode Supabase) ; une variable `VITE_*` définie chez l'hébergeur a priorité.
 
-En-têtes conseillés : `Cache-Control: no-cache` sur `index.html` et `sw.js`, cache long sur `/assets/*` et
-`/fonts/*` (noms versionnés). Netlify : `_headers` ; Cloudflare Pages : idem ; Vercel : `vercel.json`.
+- **Netlify, sans Git** : déposer le dossier `dist-site` sur https://app.netlify.com/drop.
+- **Netlify ou Vercel, avec Git** : importer le dépôt et choisir la branche ; `netlify.toml` / `vercel.json`
+  donnent la commande et le dossier. Chaque push redéploie.
+- **Cloudflare Pages** : commande `npm run build:site`, dossier `dist-site`. Un avertissement « Infinite loop »
+  sur `/*` est normal : Pages sert déjà l'app sur toutes les routes.
+
+Les liens de paiement prennent l'adresse du site où l'app est ouverte (`VITE_PUBLIC_PAY_URL=auto`).
+Pour l'APK, ou si la page de paiement est sur un autre domaine, donner l'URL complète dans `VITE_PUBLIC_PAY_URL`.
+Une fois l'URL connue, faire les réglages Auth du §1 (Site URL). L'envoi d'e-mails par défaut de Supabase est
+réservé aux tests : configurer un SMTP (Auth › Emails › SMTP) avant d'ouvrir l'inscription.
 
 ## 3. Paiement mobile money
 
-- `PAYMENT_ADAPTER=mock` : confirmation simulée après 3 s (démo, recette).
+- `PAYMENT_ADAPTER=mock` (défaut) : confirmation simulée après 3 s (démo, recette). **Aucun argent n'est encaissé** :
+  ne pas envoyer de lien de paiement à de vrais clients dans ce mode.
 - `PAYMENT_ADAPTER=monetbil` : renseigner `MONETBIL_SERVICE_KEY/SECRET` ; URL de notification à déclarer
   chez Monetbil : `https://pobmfjsjcpdtarcyfcfz.supabase.co/functions/v1/payment-webhook`.
 - La réconciliation est idempotente (référence de transaction unique) : un webhook rejoué ne crée pas

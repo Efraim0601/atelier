@@ -5,5 +5,6 @@ export const config = {
   mockUrl: (import.meta.env.VITE_MOCK_URL as string | undefined) ?? 'http://localhost:8787',
   supabaseUrl: import.meta.env.VITE_SUPABASE_URL as string | undefined,
   supabaseKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined,
-  publicPayUrl: (import.meta.env.VITE_PUBLIC_PAY_URL as string | undefined) ?? 'http://localhost:5174',
+  /** Site de la page de paiement ; « auto » : même site que l'app ; absent : URL du serveur inchangée. */
+  publicPayUrl: import.meta.env.VITE_PUBLIC_PAY_URL as string | undefined,
 };
