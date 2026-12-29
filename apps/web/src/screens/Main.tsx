@@ -83,7 +83,7 @@ export function Main() {
         </div>
       </div>
 
-      <div role="group" aria-label="Filtres" style={css('display:flex;gap:8px;padding:14px 20px 6px;overflow:hidden')}>
+      <div role="group" aria-label="Filtres" style={css('display:flex;gap:8px;padding:14px 20px 6px;overflow-x:auto;scrollbar-width:none;flex-shrink:0')}>
         {defs.map(([id, label]) => {
           const on = filtre === id;
           return (
@@ -92,7 +92,7 @@ export function Main() {
               type="button"
               aria-pressed={on}
               onClick={() => setFiltre(id)}
-              style={css(`border:1px solid ${on ? '#155E4A' : '#D9D3C7'};background:${on ? '#155E4A' : '#fff'};color:${on ? '#fff' : '#1A1A1A'};border-radius:999px;padding:9px 14px;font:600 13px Inter,sans-serif;min-height:36px;cursor:pointer;white-space:nowrap`)}
+              style={css(`border:1px solid ${on ? '#155E4A' : '#D9D3C7'};background:${on ? '#155E4A' : '#fff'};color:${on ? '#fff' : '#1A1A1A'};border-radius:999px;padding:9px 14px;flex-shrink:0;font:600 13px Inter,sans-serif;min-height:36px;cursor:pointer;white-space:nowrap`)}
             >
               {label}
             </button>

@@ -41,20 +41,27 @@ async function totalPaye(store: Store, commandeId: string) {
   return ps.filter((p) => p.statut === 'recu' && !p.deleted_at).reduce((s, p) => s + Number(p.montant), 0);
 }
 
+export const PAIEMENT_INACTIF = 'paiement en ligne non activé';
+
 export class Serveur {
-  readonly adapter: PaymentAdapter;
+  private _adapter: PaymentAdapter | null = null;
   constructor(
     private store: Store,
     private cfg: ServerConfig,
-  ) {
-    this.adapter = createPaymentAdapter(
+  ) {}
+
+  /** Créé à la demande : sans PAYMENT_ADAPTER, la page publique reste consultable mais rien ne s'encaisse. */
+  get adapter(): PaymentAdapter {
+    const { cfg } = this;
+    if (!cfg.adapter) throw new Error(PAIEMENT_INACTIF);
+    return (this._adapter ??= createPaymentAdapter(
       cfg.adapter,
       { publicPayUrl: cfg.publicPayUrl, webhookSecret: cfg.webhookSecret, notifyUrl: cfg.notifyUrl, monetbil: cfg.monetbil },
       // Mock : la confirmation automatique emprunte le même chemin que le webhook réel.
       async (e) => {
         await this.reconcilier({ ref: e.ref, status: 'recu', montant: e.montant, moyen: e.moyen });
       },
-    );
+    ));
   }
 
   /** Résout une commande à partir de l'URL publique /p/:slug/:numero et du jeton. */
@@ -185,7 +192,8 @@ export class Serveur {
     const [ab] = await this.store.find('abonnement', { ref_paiement: e.ref });
     if (ab) {
       if (ab.statut === 'actif') return ab;
-      if (e.status !== 'recu') return this.store.put('abonnement', { ...ab, statut: 'echoue' });
+      // Montant reçu inférieur au tarif : le palier n'est pas accordé.
+      if (e.status !== 'recu' || e.montant < Number(ab.montant)) return this.store.put('abonnement', { ...ab, statut: 'echoue' });
       const debut = today();
       const d = new Date(debut);
       if (ab.periode === 'annuel') d.setFullYear(d.getFullYear() + 1);

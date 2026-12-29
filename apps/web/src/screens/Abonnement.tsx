@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { diffDays, fmtDateLongue, fmtHeure, fmtJourMois, fmtTelephone, initiales, LIMITE_CLIENTS_GRATUIT, montantAbonnement, PRIX_PALIERS, toISODate, dateRelanceAbonnement, type Palier } from '@atelier/core';
+import { diffDays, fmtDateLongue, fmtHeure, fmtJourMois, fmtTelephone, initiales, LIMITE_CLIENTS_GRATUIT, montantAbonnement, palierEffectif, PRIX_PALIERS, toISODate, dateRelanceAbonnement, type Palier } from '@atelier/core';
 import { db } from '../db/db';
 import { css } from '../ui/css';
 import { BottomNav, ECRAN } from '../ui/BottomNav';
@@ -11,6 +11,8 @@ import { useAujourdhui, useSession, useSync } from '../lib/session';
 import { souscrire } from '../lib/api';
 import { config } from '../lib/config';
 import { telechargerExport } from '../lib/export';
+import { demanderDeconnexion } from '../lib/compte';
+import { FeuilleAtelier } from './Feuilles';
 
 const PALIERS: { id: Palier; nom: string; desc: string; per: string; reco: boolean }[] = [
   { id: 'gratuit', nom: 'Gratuit', desc: '20 clients · commandes · caisse · rappels wa.me', per: 'pour toujours', reco: false },
@@ -33,7 +35,10 @@ export function Abonnement() {
   const [info, setInfo] = useState<string | null>(null);
   const [exportEnCours, setExportEnCours] = useState(false);
 
-  const palier = atelier?.palier ?? 'gratuit';
+  const [modifier, setModifier] = useState(false);
+
+  const palier = palierEffectif(atelier, aujourdhui);
+  const echu = !!atelier && atelier.palier !== 'gratuit' && palier === 'gratuit';
   const nomAtelier = atelier?.nom ?? '';
   const derniere = sync.derniereSynchro ? new Date(sync.derniereSynchro) : null;
   const quand = derniere ? jourRelatif(toISODate(derniere), aujourdhui) + ' ' + fmtHeure(derniere) : 'jamais';
@@ -60,7 +65,7 @@ export function Abonnement() {
     }
     const tel = atelier?.telephone;
     if (!tel) {
-      setInfo('Ajoutez le numéro de l’atelier pour payer par Mobile Money.');
+      setInfo('Ajoutez le numéro de l’atelier (« Modifier l’atelier ») pour payer par Mobile Money.');
       return;
     }
     try {
@@ -132,6 +137,11 @@ export function Abonnement() {
             utilisés sur le palier Gratuit. Au-delà, les nouveaux clients restent enregistrés mais le paiement à distance et les rappels sont mis en pause.
           </div>
         )}
+        {echu && exp && (
+          <div role="status" style={css('background:#FDECEA;border-radius:12px;padding:10px 12px;font-size:12px;color:#9A1F12;line-height:1.4;flex-shrink:0')}>
+            Votre palier {NOM_PALIER[atelier!.palier]} a expiré le <b>{fmtDateLongue(exp)}</b>. Vos données sont gardées ; renouvelez pour retrouver vos fonctions.
+          </div>
+        )}
         {relance && exp && (
           <div role="status" style={css('background:#FFF1E0;border:1px solid #F1D5A8;border-radius:12px;padding:10px 12px;font-size:12px;color:#8A4B10;line-height:1.4;flex-shrink:0')}>
             Votre palier {NOM_PALIER[palier]} expire le <b>{fmtDateLongue(exp)}</b>. Renouvelez pour garder vos fonctions.
@@ -195,9 +205,21 @@ export function Abonnement() {
             )}
           </div>
         )}
+
+        <div style={css('display:flex;justify-content:space-between;flex-shrink:0')}>
+          <button type="button" onClick={() => setModifier(true)} style={css('border:0;background:transparent;color:#155E4A;font:600 13px Inter,sans-serif;cursor:pointer;padding:10px 2px')}>
+            Modifier l’atelier
+          </button>
+          {session && (
+            <button type="button" onClick={() => void demanderDeconnexion(session, engine)} style={css('border:0;background:transparent;color:#5B5750;font:600 13px Inter,sans-serif;cursor:pointer;padding:10px 2px')}>
+              {session.demo ? 'Quitter la démonstration' : 'Se déconnecter'}
+            </button>
+          )}
+        </div>
       </div>
 
       <BottomNav onglet="atelier" />
+      {modifier && atelier && <FeuilleAtelier atelier={atelier} onFermer={() => setModifier(false)} />}
     </div>
   );
 }

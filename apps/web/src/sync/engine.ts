@@ -120,7 +120,10 @@ export class SyncEngine {
     try {
       await this.pousser();
       await this.tirer();
-      if (this.uploadMedias) await this.uploadMedias().catch(() => undefined);
+      if (this.uploadMedias) {
+        await this.uploadMedias().catch(() => undefined);
+        await this.pousser(); // références des médias tout juste envoyés
+      }
       await setMeta('derniere_synchro', nowISO());
       // A cycle started online can finish after the `offline` event: navigator decides.
       if (typeof navigator === 'undefined' || navigator.onLine !== false) this.maj({ enLigne: true });

@@ -17,7 +17,9 @@ async function demarrer() {
   if (params.has('nosync')) sessionStorage.setItem('nosync', '1');
   params.delete('nosync');
   if (params.has('demo')) {
-    await chargerDemo({ enAttente: Number(params.get('attente') ?? 3), membre: params.get('role') === 'membre' });
+    // Un lien de démo ne doit jamais effacer un vrai atelier présent sur ce téléphone.
+    const reel = await getMeta<Session | null>('session', null);
+    if (!reel || reel.demo) await chargerDemo({ enAttente: Number(params.get('attente') ?? 3), membre: params.get('role') === 'membre' });
     params.delete('demo');
     params.delete('attente');
     params.delete('role');

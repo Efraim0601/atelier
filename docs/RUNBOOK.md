@@ -60,9 +60,11 @@ réservé aux tests : configurer un SMTP (Auth › Emails › SMTP) avant d'ouvr
 
 ## 3. Paiement mobile money
 
-- `PAYMENT_ADAPTER=mock` (défaut) : confirmation simulée après 3 s (démo, recette). **Aucun argent n'est encaissé** :
+- `PAYMENT_ADAPTER` vide (défaut) : paiement en ligne désactivé, l'app l'indique au patron.
+- `PAYMENT_ADAPTER=mock` (recette uniquement) : confirmation simulée après 3 s (démo, recette). **Aucun argent n'est encaissé** :
   ne pas envoyer de lien de paiement à de vrais clients dans ce mode.
-- `PAYMENT_ADAPTER=monetbil` : renseigner `MONETBIL_SERVICE_KEY/SECRET` ; URL de notification à déclarer
+- `PAYMENT_ADAPTER=monetbil` : renseigner `MONETBIL_SERVICE_KEY/SECRET` (les deux obligatoires) et les tarifs mensuels
+  `PRIX_ATELIER` / `PRIX_PRO` (en F, vérifiés par le serveur) ; URL de notification à déclarer
   chez Monetbil : `https://pobmfjsjcpdtarcyfcfz.supabase.co/functions/v1/payment-webhook`.
 - La réconciliation est idempotente (référence de transaction unique) : un webhook rejoué ne crée pas
   de second paiement.

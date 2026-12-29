@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ajouterChampPerso, champsGabarit, fmtCm, fmtDateLongue, fmtDuree, fmtTelephone, GENRE_LIBELLE, parseCm, toISODate, waLink, type Genre, type JeuMesures } from '@atelier/core';
+import { ajouterChampPerso, champsGabarit, fmtCm, fmtDateLongue, fmtDuree, fmtTelephone, GENRE_LIBELLE, mesureValide, parseCm, toISODate, waLink, type Genre, type JeuMesures } from '@atelier/core';
 import { db } from '../db/db';
 import { horloge, nouvelle, write } from '../db/repo';
 import { css } from '../ui/css';
-import { ECRAN } from '../ui/BottomNav';
+import { BottomNav, ECRAN } from '../ui/BottomNav';
+import { FeuilleClient } from './Feuilles';
 import { IconFleche, IconMicro, IconNuageOk, IconPlus, IconRetour, IconWhatsAppTel, Onde } from '../ui/icons';
 import { useSession, useSync } from '../lib/session';
 import { demarrerEnregistrement, stockerMedia, urlMedia } from '../lib/medias';
@@ -21,9 +22,10 @@ export function Mensurations() {
   const { id = '' } = useParams();
   const [sp, setSp] = useSearchParams();
   const nav = useNavigate();
-  const { session, engine } = useSession();
+  const { session, engine, estPatron } = useSession();
+  const [modifier, setModifier] = useState(false);
   const sync = useSync();
-  const client = useLiveQuery(() => db.client.get(id), [id]);
+  const client = useLiveQuery(async () => (await db.client.get(id)) ?? null, [id]);
   const jeux = useLiveQuery(async () => (await db.jeu_mesures.where('client_id').equals(id).toArray()).filter((j) => !j.deleted_at).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)), [id]);
   const [gabarit, setGabarit] = useState<Genre | null>(null);
   const [menuJeux, setMenuJeux] = useState(false);
@@ -77,6 +79,15 @@ export function Mensurations() {
     setGabarit(n);
     const j = jeux?.find((x) => x.gabarit === n);
     setSp(j ? { jeu: j.id } : {}, { replace: true });
+  }
+
+  if (client === null || client?.deleted_at) {
+    return (
+      <div style={css(ECRAN)}>
+        <div style={css('flex:1;padding:50px 16px;font-size:15px')}>Client introuvable.</div>
+        <BottomNav onglet="clients" />
+      </div>
+    );
   }
 
   const nbJeux = jeux?.length ?? 0;
@@ -200,6 +211,11 @@ export function Mensurations() {
           <IconNuageOk />
           {enregistre}
         </div>
+        {client && (
+          <button type="button" onClick={() => setModifier(true)} aria-label="Modifier le client" style={css('align-self:flex-start;border:0;background:transparent;color:#155E4A;font:600 13px Inter,sans-serif;cursor:pointer;padding:8px 0')}>
+            Modifier la fiche client
+          </button>
+        )}
         <div style={{ height: 12, flexShrink: 0 }} />
       </div>
 
@@ -223,6 +239,7 @@ export function Mensurations() {
           <IconFleche />
         </button>
       </div>
+      {modifier && client && <FeuilleClient client={client} peutSupprimer={estPatron} onFermer={() => setModifier(false)} onSupprime={() => nav('/clients', { replace: true })} />}
     </div>
   );
 }
@@ -230,6 +247,7 @@ export function Mensurations() {
 /** Champ en cm : saisie décimale, sauvegarde automatique à la perte de focus. */
 function ChampCm({ label, valeur, onSave }: { label: string; valeur: number | null; onSave: (v: number | null) => void }) {
   const [txt, setTxt] = useState(fmtCm(valeur));
+  const [refus, setRefus] = useState(false);
   const focus = useRef(false);
   useEffect(() => {
     if (!focus.current) setTxt(fmtCm(valeur));
@@ -237,6 +255,11 @@ function ChampCm({ label, valeur, onSave }: { label: string; valeur: number | nu
   return (
     <label style={css('display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid #E6E1D6;border-radius:12px;padding:8px 12px;min-height:56px;box-sizing:border-box')}>
       <span style={css('font-size:11px;color:#5B5750;font-weight:600')}>{label}</span>
+      {refus && (
+        <span role="alert" style={css('font-size:11px;color:#9A1F12;font-weight:600')}>
+          Entre 1 et 300 cm
+        </span>
+      )}
       <input
         value={txt}
         inputMode="decimal"
@@ -245,7 +268,10 @@ function ChampCm({ label, valeur, onSave }: { label: string; valeur: number | nu
         onChange={(e) => setTxt(e.target.value.replace(/[^\d.,]/g, ''))}
         onBlur={() => {
           focus.current = false;
-          onSave(parseCm(txt));
+          const v = parseCm(txt);
+          setRefus(!mesureValide(v));
+          if (mesureValide(v)) onSave(v);
+          else setTxt(fmtCm(valeur));
         }}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         style={css('border:0;background:transparent;font:700 20px Inter,sans-serif;color:#1A1A1A;outline:none;width:100%;padding:0')}

@@ -258,6 +258,17 @@ export function blocageDoux(palier: 'gratuit' | 'atelier' | 'pro', nbClients: nu
   return { bloque, lienPaiement: !bloque, rappels: !bloque };
 }
 
+/** Palier réellement ouvert : un abonnement échu revient au Gratuit (dernier jour inclus). */
+export function palierEffectif(a: { palier: 'gratuit' | 'atelier' | 'pro'; date_expiration: ISODate | null } | null | undefined, aujourdhui: ISODate): 'gratuit' | 'atelier' | 'pro' {
+  if (!a || a.palier === 'gratuit') return 'gratuit';
+  return a.date_expiration && a.date_expiration < aujourdhui ? 'gratuit' : a.palier;
+}
+
+/** Mesure plausible, en cm (vide accepté). */
+export function mesureValide(v: number | null): boolean {
+  return v === null || (v > 0 && v <= 300);
+}
+
 /** Date de relance d'abonnement : 3 jours avant l'expiration. */
 export function dateRelanceAbonnement(fin: ISODate): ISODate {
   return addDays(fin, -3);

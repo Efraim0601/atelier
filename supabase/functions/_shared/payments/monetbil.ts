@@ -15,6 +15,8 @@ export class MonetbilAdapter implements PaymentAdapter {
   private cfg: AdapterConfig;
   constructor(cfg: AdapterConfig) {
     if (!cfg.monetbil?.serviceKey) throw new Error('MONETBIL_SERVICE_KEY manquant');
+    // Sans secret, la signature des notifications serait calculable par n'importe qui.
+    if (!cfg.monetbil.serviceSecret) throw new Error('MONETBIL_SERVICE_SECRET manquant');
     this.cfg = cfg;
   }
   private get f() {

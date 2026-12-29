@@ -1,9 +1,11 @@
 // Caisse (patron). Source : design/prototype/Caisse.dc.html
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { barresCaisse, blocageDoux, bornesPeriode, encaissePeriode, fmtMontant, lignesRecouvrement, MOIS_LONGS, regrouperParClient, resteARecouvrer, waLink, fromISODate, type Client, type LigneRecouvrement, type Periode } from '@atelier/core';
+import { barresCaisse, blocageDoux, bornesPeriode, encaissePeriode, fmtMontant, lignesRecouvrement, MOIS_LONGS, palierEffectif, regrouperParClient, resteARecouvrer, waLink, fromISODate, type Client, type LigneRecouvrement, type Periode } from '@atelier/core';
 import { db } from '../db/db';
-import { nouvelle } from '../db/repo';
+import { nouvelle, nowISO } from '../db/repo';
+import { texteAEnvoyer } from '@atelier/messages';
+import { lienValide } from '../lib/lien';
 import { css } from '../ui/css';
 import { BottomNav, ECRAN } from '../ui/BottomNav';
 import { IconHorloge } from '../ui/icons';
@@ -36,16 +38,12 @@ export function Caisse() {
   }, [clients, commandes, paiements, aujourdhui, debut, fin]);
   const total = resteARecouvrer(lignes);
   const nbClients = (clients ?? []).filter((c) => !c.deleted_at).length;
-  const blocage = blocageDoux(atelier?.palier ?? 'gratuit', nbClients);
+  const blocage = blocageDoux(palierEffectif(atelier, aujourdhui), nbClients);
   const periodeTxt = per === 'sem' ? 'cette semaine' : MOIS_LONGS[fromISODate(aujourdhui).getMonth()]!;
-
-  function lienActif(commandeId: string) {
-    return (liens ?? []).find((l) => l.commande_id === commandeId && l.statut === 'actif' && !l.deleted_at) ?? null;
-  }
 
   async function relancer(l: LigneRecouvrement) {
     const ps = (paiements ?? []).filter((p) => p.commande_id === l.commande.id && !p.deleted_at);
-    let url = lienActif(l.commande.id)?.url ?? null;
+    let url = lienValide(liens ?? [], l.commande.id, nowISO())?.url ?? null;
     // En ligne et hors blocage doux : on crée le lien pour l'insérer dans le message.
     if (!url && sync.enLigne && blocage.lienPaiement && session) {
       try {
@@ -59,11 +57,11 @@ export function Caisse() {
           });
         }
       } catch {
-        /* hors réseau : le message garde « [lien] » */
+        /* hors réseau : le message part sans la phrase du lien */
       }
     }
     const texte = await messageCommande('relance_solde', l.commande, l.client, atelier, ps, url);
-    window.location.href = waLink(telephoneClient(l.client, clients ?? []), texte);
+    window.location.href = waLink(telephoneClient(l.client, clients ?? []), texteAEnvoyer(texte));
   }
 
   return (

@@ -7,6 +7,7 @@ import { db, setMeta } from '../db/db';
 import { nouvelle, uuid, write } from '../db/repo';
 import { config } from './config';
 import type { Session } from './session';
+import type { SyncEngine } from '../sync/engine';
 
 export function slugDepuisNom(nom: string): string {
   const s = normaliser(nom).replace(/[^a-z0-9]+/g, '-').replace(/^atelier-/, '').replace(/^-+|-+$/g, '');
@@ -77,6 +78,7 @@ export async function verifierCode(email: string, code: string, cible: { creer: 
     if (u.error) throw u.error;
     if (!u.data) throw new Error('Aucun atelier n’est lié à cet e-mail. Créez un atelier ou ouvrez votre lien d’invitation.');
     const s: Session = { atelier_id: u.data.atelier_id as string, utilisateur_id: u.data.id as string };
+    await viderAppareil();
     await setMeta('session', s);
     return s;
   }
@@ -90,15 +92,62 @@ export async function verifierCode(email: string, code: string, cible: { creer: 
   await sb.auth.refreshSession();
   const u = await sb.from('utilisateur').select('id').eq('auth_user_id', data.user.id).single();
   if (u.error) throw u.error;
+  // Atelier tout juste créé (slug renvoyé) : la RPC ne connaît pas le téléphone, on l'ajoute ici.
+  const telephone = 'creer' in cible && (r.data as { slug_public?: string }).slug_public ? toE164(cible.creer.telephone) : null;
+  if (telephone) await sb.from('atelier').update({ telephone }).eq('id', atelierId);
   const s: Session = { atelier_id: atelierId, utilisateur_id: (u.data as { id: string }).id };
+  await viderAppareil();
   await setMeta('session', s);
   return s;
 }
 
-export async function deconnecter() {
-  if (config.syncMode === 'supabase') {
-    const { getSupabase } = await import('./supabase');
-    await (await getSupabase()).auth.signOut().catch(() => undefined);
+/** Vide la base de l'appareil (données, file de synchro, médias, session). */
+async function viderAppareil() {
+  await db.transaction('rw', db.tables, async () => {
+    for (const t of db.tables) await t.clear();
+  });
+}
+
+/** Éléments qui n'existent encore que sur cet appareil. */
+async function nonSauvegardes(): Promise<number> {
+  return (await db.outbox.count()) + (await db.blobs.where('uploaded').equals(0).count());
+}
+
+/**
+ * Déconnexion (ou sortie de la démonstration) après confirmation : synchronise d'abord, prévient s'il reste
+ * des éléments non sauvegardés, puis efface l'appareil. Renvoie false si l'utilisateur renonce.
+ */
+export async function demanderDeconnexion(session: Session, engine: SyncEngine, suite = '/compte'): Promise<boolean> {
+  if (session.demo) {
+    if (!window.confirm('Quitter la démonstration ? Les données d’exemple seront effacées de ce téléphone.')) return false;
+  } else if (config.syncMode === 'supabase') {
+    await engine.synchroniser();
+    const n = await nonSauvegardes();
+    const question = n
+      ? `Attention : ${n} élément${n > 1 ? 's ne sont pas sauvegardés' : ' n’est pas sauvegardé'} et ${n > 1 ? 'seront perdus' : 'sera perdu'}. Se déconnecter quand même ?`
+      : 'Se déconnecter ? Vos données sont sauvegardées : vous les retrouverez avec votre e-mail.';
+    if (!window.confirm(question)) return false;
+  } else if (!window.confirm('Cet atelier n’existe que sur ce téléphone : ses données seront définitivement effacées. Continuer ?')) {
+    return false;
   }
-  await setMeta('session', null);
+  engine.arreter();
+  if (config.syncMode === 'supabase' && !session.demo) {
+    const { getSupabase } = await import('./supabase');
+    // « local » : les autres appareils restent connectés.
+    await (await getSupabase()).auth.signOut({ scope: 'local' }).catch(() => undefined);
+  }
+  await viderAppareil();
+  location.assign(suite);
+  return true;
+}
+
+/** Erreur de connexion en français. */
+export function messageErreur(e: unknown): string {
+  const m = e instanceof Error ? e.message : ((e as { message?: string } | null)?.message ?? '');
+  if (/failed to fetch|networkerror|load failed|fetch/i.test(m)) return 'Serveur injoignable. Vérifiez votre connexion, puis réessayez.';
+  if (/rate limit|security purposes|too many/i.test(m)) return 'Trop de demandes. Patientez quelques minutes, puis réessayez.';
+  if (/expired|invalid.*(token|otp)|otp/i.test(m)) return 'Code incorrect ou expiré. Demandez un nouveau code.';
+  if (/email.*invalid|invalid.*email|validate email/i.test(m)) return 'Adresse e-mail invalide.';
+  if (/invitation invalide/i.test(m)) return 'Cette invitation n’est plus valable. Demandez-en une nouvelle au patron.';
+  return /aucun atelier/i.test(m) ? m : 'Une erreur est survenue. Réessayez dans un moment.';
 }

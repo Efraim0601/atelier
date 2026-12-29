@@ -36,7 +36,12 @@ export function rendreMessage(texte: string, vars: VarsMessage): string {
   return texte.replace(/\{(\w+)\}/g, (_, k: string) => {
     const v = (vars as Record<string, string | undefined>)[k];
     return v !== undefined && v !== '' ? v : `[${k}]`;
-  });
+  }).replace(/([a-zéû])\.\.(?!\.)/g, '$1.'); // « 5 janv.. » → « 5 janv. »
+}
+
+/** Texte réellement envoyé : sans lien de paiement, la phrase qui contient « [lien] » est retirée. */
+export function texteAEnvoyer(message: string): string {
+  return message.replace(/[^.!?\n]*\[lien\][.!?]?/g, '').replace(/ {2,}/g, ' ').trim();
 }
 
 /** Type de message à proposer après passage à une étape. */

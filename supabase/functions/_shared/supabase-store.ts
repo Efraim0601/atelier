@@ -42,7 +42,8 @@ export function supabaseStore(sb: SupabaseClient): Store {
 
 export function serverConfig(): ServerConfig {
   return {
-    adapter: Deno.env.get('PAYMENT_ADAPTER') ?? 'mock',
+    // Absent : aucun paiement (jamais de confirmation simulée par défaut en production).
+    adapter: Deno.env.get('PAYMENT_ADAPTER') ?? '',
     publicPayUrl: Deno.env.get('PUBLIC_PAY_URL') ?? 'http://localhost:5174',
     webhookSecret: Deno.env.get('PAYMENT_WEBHOOK_SECRET') ?? undefined,
     notifyUrl: `${Deno.env.get('SUPABASE_URL')}/functions/v1/payment-webhook`,
@@ -62,12 +63,12 @@ export function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 }
 
-/** Atelier de l'utilisateur authentifié (JWT de la requête), ou null. */
-export async function atelierDuJwt(req: Request, admin: SupabaseClient): Promise<string | null> {
+/** Atelier du patron authentifié (JWT de la requête), ou null (anonyme ou simple membre). */
+export async function atelierDuPatron(req: Request, admin: SupabaseClient): Promise<string | null> {
   const jwt = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!jwt) return null;
   const { data } = await admin.auth.getUser(jwt);
   if (!data.user) return null;
   const { data: u } = await admin.from('utilisateur').select('atelier_id, role').eq('auth_user_id', data.user.id).is('deleted_at', null).maybeSingle();
-  return (u?.atelier_id as string) ?? null;
+  return u?.role === 'patron' ? (u.atelier_id as string) : null;
 }

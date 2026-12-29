@@ -11,6 +11,7 @@ import { ECRAN } from '../ui/BottomNav';
 import { avatars } from '../ui/tokens';
 import { IconCoche, IconFermer } from '../ui/icons';
 import { useSession } from '../lib/session';
+import { useVerrou } from './Feuilles';
 
 const CIVILITE: Record<Genre, string | null> = { F: 'Mme', H: 'M.', E: null };
 const TITRE: Record<Genre, string> = { F: 'Mesures', H: 'Mesures', E: 'Mesures' };
@@ -23,6 +24,7 @@ export function NouveauClient() {
   const [genre, setGenre] = useState<Genre>('F');
   const [notes, setNotes] = useState('');
   const [parent, setParent] = useState('');
+  const verrou = useVerrou();
   const [erreur, setErreur] = useState('');
   const clients = useLiveQuery(() => db.client.toArray(), []) ?? [];
 
@@ -73,7 +75,7 @@ export function NouveauClient() {
         className="scroll"
         onSubmit={(e) => {
           e.preventDefault();
-          void creer();
+          void verrou(creer);
         }}
         style={css('flex:1;overflow-y:auto;padding:14px 16px 0;display:flex;flex-direction:column;gap:12px')}
       >

@@ -74,4 +74,22 @@ describe('serveur de paiement (handlers partagés mock / Edge Functions)', () =>
     expect(await serveur.statut(r.ref)).toEqual({ ref: r.ref, status: 'recu' });
     expect(await serveur.reconcilier({ ref: 'inconnue', status: 'recu', montant: 1 })).toBeNull();
   });
+
+  it('sans agrégateur configuré : la page reste lisible, aucun lien ni paiement', async () => {
+    const { store, serveur } = await prepare();
+    const lien = await serveur.creerLien(A, 'c48');
+    const inactif = new Serveur(store, { adapter: '', publicPayUrl: 'https://pay.test/' });
+    expect((await inactif.vuePublique('ngono', '2026-048', String(lien.token)))?.commande.solde).toBe(15000);
+    await expect(inactif.payer('ngono', '2026-048', String(lien.token), '+237690000000', 'momo')).rejects.toThrow('non activé');
+    await store.put('lien_paiement', { ...lien, statut: 'expire' });
+    await expect(inactif.creerLien(A, 'c48')).rejects.toThrow('non activé');
+  });
+
+  it('abonnement payé moins que le tarif : palier refusé', async () => {
+    const { store, serveur } = await prepare();
+    await store.put('abonnement', { id: 'ab', atelier_id: A, palier: 'pro', montant: 5000, periode: 'mensuel', statut: 'en_attente', ref_paiement: 'AB-1' });
+    await serveur.reconcilier({ ref: 'AB-1', status: 'recu', montant: 1 });
+    expect((await store.get('atelier', A))?.palier).toBe('gratuit');
+    expect((await store.get('abonnement', 'ab'))?.statut).toBe('echoue');
+  });
 });

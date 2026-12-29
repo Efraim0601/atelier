@@ -1,10 +1,11 @@
 // Détail d'une commande. Source : design/prototype/Commande.dc.html
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   avancerEtape,
   blocageDoux,
+  palierEffectif,
   detailModele,
   fmtF,
   fmtMontant,
@@ -21,7 +22,7 @@ import {
   type Paiement,
   type TypeMessage,
 } from '@atelier/core';
-import { typePourEtape } from '@atelier/messages';
+import { texteAEnvoyer, typePourEtape } from '@atelier/messages';
 import { db } from '../db/db';
 import { horloge, nouvelle, nowISO, write } from '../db/repo';
 import { css } from '../ui/css';
@@ -30,7 +31,9 @@ import { IconFermer, IconFleche, IconLien, IconRegle, IconRetour, IconWhatsApp }
 import { useAujourdhui, useSession, useSync } from '../lib/session';
 import { libellePaiement, messageCommande, MOYEN_LIBELLE, typeEncaissement } from '../lib/commandes';
 import { annulerRappels } from '../lib/rappels';
-import { creerLienPaiement } from '../lib/api';
+import { creerLienPaiement, erreurPaiement } from '../lib/api';
+import { lienValide } from '../lib/lien';
+import { FeuilleCommande, useVerrou } from './Feuilles';
 import { urlMedia } from '../lib/medias';
 
 const TITRE_BLOC = 'font-size:12px;font-weight:700;color:#5B5750;text-transform:uppercase;letter-spacing:.06em';
@@ -41,12 +44,15 @@ export function CommandeDetail() {
   const { session, atelier, estPatron, engine } = useSession();
   const sync = useSync();
   const aujourdhui = useAujourdhui();
-  const c = useLiveQuery(() => db.commande.get(id), [id]);
+  const nav = useNavigate();
+  const c = useLiveQuery(async () => (await db.commande.get(id)) ?? null, [id]);
   const client = useLiveQuery(() => (c ? db.client.get(c.client_id) : undefined), [c?.client_id]);
   const paiementsQ = useLiveQuery(async () => (await db.paiement.where('commande_id').equals(id).toArray()).filter((p) => !p.deleted_at).sort((a, b) => a.date.localeCompare(b.date) || a.created_at.localeCompare(b.created_at)), [id]);
   const paiements = useMemo(() => paiementsQ ?? [], [paiementsQ]);
   const [photo, setPhoto] = useState<string | null>(null);
-  const lien = useLiveQuery(async () => (await db.lien_paiement.where('commande_id').equals(id).toArray()).find((l) => !l.deleted_at && l.statut === 'actif') ?? null, [id]);
+  const [tissu, setTissu] = useState<string | null>(null);
+  const [modifier, setModifier] = useState(false);
+  const lien = useLiveQuery(async () => lienValide(await db.lien_paiement.where('commande_id').equals(id).toArray(), id, nowISO()), [id]);
   const nbClients = useLiveQuery(async () => (await db.client.toArray()).filter((x) => !x.deleted_at).length, []) ?? 0;
 
   const [waType, setWaType] = useState<TypeMessage | null>(() => (sp.get('wa') as TypeMessage | null) ?? null);
@@ -57,11 +63,12 @@ export function CommandeDetail() {
 
   useEffect(() => {
     let vivant = true;
-    if (c?.photo_modele_url) void urlMedia(c.photo_modele_url).then((u) => vivant && setPhoto(u));
+    void urlMedia(c?.photo_modele_url).then((u) => vivant && setPhoto(u));
+    void urlMedia(c?.photo_tissu_url).then((u) => vivant && setTissu(u));
     return () => {
       vivant = false;
     };
-  }, [c?.photo_modele_url]);
+  }, [c?.photo_modele_url, c?.photo_tissu_url]);
 
   useEffect(() => {
     if (sp.get('wa')) setSp({}, { replace: true });
@@ -77,7 +84,7 @@ export function CommandeDetail() {
   }, [waType, c, client, atelier, paiements, lien?.url]);
 
   if (c === undefined) return <div style={css(ECRAN)} />;
-  if (c === null || !c || c.deleted_at) {
+  if (!c || c.deleted_at) {
     return (
       <div style={css(ECRAN)}>
         <div style={css('padding:50px 16px;font-size:15px')}>Commande introuvable.</div>
@@ -91,7 +98,7 @@ export function CommandeDetail() {
   const etapeNom = cmd.etapes[s]?.libelle ?? '';
   const resteAPayer = reste(cmd.prix_total, paiements);
   const feminin = client?.genre !== 'H';
-  const blocage = blocageDoux(atelier?.palier ?? 'gratuit', nbClients);
+  const blocage = blocageDoux(palierEffectif(atelier, aujourdhui), nbClients);
 
   async function suivant() {
     const r = avancerEtape(cmd, nowISO());
@@ -126,7 +133,8 @@ export function CommandeDetail() {
     setLienEnCours(true);
     try {
       await engine.synchroniser();
-      if (!lien) {
+      // Relu au moment du clic : le lien affiché a pu expirer entre-temps.
+      if (!lienValide(await db.lien_paiement.where('commande_id').equals(cmd.id).toArray(), cmd.id, nowISO())) {
         const r = await creerLienPaiement(session.atelier_id, cmd.id);
         await engine.synchroniser();
         const deja = await db.lien_paiement.get(r.id);
@@ -147,8 +155,8 @@ export function CommandeDetail() {
         }
       }
       setWaType(etapeNom === 'Prête' ? 'pret' : 'relance_solde');
-    } catch {
-      setInfo('Impossible de créer le lien pour l’instant. Réessayez dans un moment.');
+    } catch (e) {
+      setInfo(erreurPaiement(e));
     } finally {
       setLienEnCours(false);
     }
@@ -223,7 +231,7 @@ export function CommandeDetail() {
           <div style={css('background:#E3F5EB;border:1px solid #BFE3CC;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0')}>
             <div style={css('font-size:12px;font-weight:700;color:#0B6B3F')}>{feminin ? 'Prévenir la cliente' : 'Prévenir le client'} · message pré-rempli</div>
             <div style={css('background:#fff;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.4;color:#1A1A1A')}>{waMsg}</div>
-            <a href={waLink(client?.telephone, waMsg)} target="_blank" rel="noreferrer" style={css('height:44px;border-radius:12px;background:#25D366;color:#073B1E;font:700 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px')}>
+            <a href={waLink(client?.telephone, texteAEnvoyer(waMsg))} target="_blank" rel="noreferrer" style={css('height:44px;border-radius:12px;background:#25D366;color:#073B1E;font:700 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px')}>
               <IconWhatsApp />
               Envoyer via WhatsApp
             </a>
@@ -272,7 +280,14 @@ export function CommandeDetail() {
 
         <div style={css('display:flex;gap:8px;flex-shrink:0')}>
           <div style={css('flex:1;background:#fff;border:1px solid #E6E1D6;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px')}>
-            <span style={css('font-size:11px;color:#5B5750;font-weight:600')}>Modèle</span>
+            <span style={css('font-size:11px;color:#5B5750;font-weight:600;display:flex;justify-content:space-between')}>
+              Modèle
+              {estPatron && (
+                <button type="button" onClick={() => setModifier(true)} aria-label="Modifier la commande" style={css('border:0;background:transparent;padding:10px 12px;margin:-10px -12px;color:#155E4A;font:700 11px Inter,sans-serif;cursor:pointer')}>
+                  Modifier
+                </button>
+              )}
+            </span>
             <span style={css('font-size:13px;font-weight:600')}>{detailModele(cmd.description)}</span>
           </div>
           {photo ? (
@@ -280,10 +295,22 @@ export function CommandeDetail() {
           ) : (
             <div style={css('width:64px;height:64px;border-radius:12px;background:#D7E3F2;display:flex;align-items:center;justify-content:center;color:#1B4F8F;font-size:10px;font-weight:700;text-align:center')}>photo</div>
           )}
+          {tissu && <img src={tissu} alt="Photo du tissu" style={css('width:64px;height:64px;border-radius:12px;object-fit:cover')} />}
         </div>
       </div>
 
       <BottomNav onglet="commandes" />
+      {modifier && (
+        <FeuilleCommande
+          commande={cmd}
+          paiements={paiements}
+          nomClient={client?.nom ?? ''}
+          rappels={blocage.rappels}
+          aujourdhui={aujourdhui}
+          onFermer={() => setModifier(false)}
+          onSupprime={() => nav('/', { replace: true })}
+        />
+      )}
       {encaisser && session && (
         <FeuilleEncaisser
           atelierId={session.atelier_id}
@@ -308,9 +335,11 @@ function FeuilleEncaisser({ atelierId, commande, paiements, onFermer, onFait }: 
   const [montant, setMontant] = useState(String(du));
   const [moyen, setMoyen] = useState<MoyenPaiement>('especes');
   const m = parseMontant(montant);
+  const trop = m > du;
+  const verrou = useVerrou();
 
   async function valider() {
-    if (m <= 0) return;
+    if (m <= 0 || trop) return;
     const p: Paiement = nouvelle(atelierId, {
       commande_id: commande.id,
       type: typeEncaissement(dejaPaye, commande.prix_total, m),
@@ -338,6 +367,11 @@ function FeuilleEncaisser({ atelierId, commande, paiements, onFermer, onFait }: 
           <span style={css('font-size:11px;color:#5B5750;font-weight:600')}>Montant reçu (F)</span>
           <input autoFocus value={m ? fmtMontant(m) : montant} onChange={(e) => setMontant(e.target.value.replace(/\D/g, ''))} inputMode="numeric" style={css('border:0;background:transparent;font:700 22px Inter,sans-serif;color:#1A1A1A;outline:none;width:100%;padding:0')} />
         </label>
+        {trop && (
+          <div role="alert" style={css('font-size:12px;color:#9A1F12;font-weight:600')}>
+            Le montant dépasse le reste à payer ({fmtF(du)}).
+          </div>
+        )}
         <div role="radiogroup" aria-label="Moyen" style={css('display:flex;gap:8px')}>
           {MOYENS.map((x) => (
             <button key={x} role="radio" aria-checked={moyen === x} onClick={() => setMoyen(x)} style={css(`flex:1;height:44px;border-radius:12px;border:1.5px solid ${moyen === x ? '#155E4A' : '#D9D3C7'};background:${moyen === x ? '#E3F0EA' : '#fff'};color:#1A1A1A;font:600 13px Inter,sans-serif;cursor:pointer`)}>
@@ -345,7 +379,7 @@ function FeuilleEncaisser({ atelierId, commande, paiements, onFermer, onFait }: 
             </button>
           ))}
         </div>
-        <button onClick={() => void valider()} disabled={m <= 0} style={css('height:50px;border-radius:12px;border:0;background:#155E4A;color:#fff;font:700 15px Inter,sans-serif;cursor:pointer')}>
+        <button onClick={() => void verrou(valider)} disabled={m <= 0 || trop} style={css('height:50px;border-radius:12px;border:0;background:#155E4A;color:#fff;font:700 15px Inter,sans-serif;cursor:pointer')}>
           Enregistrer {m > 0 ? fmtF(m) : ''}
         </button>
       </div>

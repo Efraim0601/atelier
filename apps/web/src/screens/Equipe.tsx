@@ -14,6 +14,7 @@ import {
   precisionModele,
   titreTache,
   trierCommandes,
+  toE164,
   waLink,
   type Client,
   type Commande,
@@ -25,12 +26,14 @@ import { css } from '../ui/css';
 import { BottomNav, ECRAN } from '../ui/BottomNav';
 import { IconAssigner } from '../ui/icons';
 import { useAujourdhui, useSession } from '../lib/session';
+import { useVerrou } from './Feuilles';
+import { demanderDeconnexion } from '../lib/compte';
 
 const COULEURS_MEMBRES = ['#1B4F8F', '#8A3B6E', '#4A6B2A', '#7A4E2D', '#155E4A', '#B4551F'];
 let vueMemo: 'patron' | 'tailleur' = 'patron';
 
 export function Equipe() {
-  const { session, moi, estPatron } = useSession();
+  const { session, moi, estPatron, engine } = useSession();
   const aujourdhui = useAujourdhui();
   const [vue, setVueState] = useState<'patron' | 'tailleur'>(estPatron ? vueMemo : 'tailleur');
   const setVue = (v: 'patron' | 'tailleur') => {
@@ -196,6 +199,11 @@ export function Equipe() {
           ) : (
             <div style={css('font-size:13px;color:#5B5750;padding:8px 2px')}>Aucun membre pour l’instant.</div>
           )}
+          {!estPatron && session && (
+            <button type="button" onClick={() => void demanderDeconnexion(session, engine)} style={css('border:0;background:transparent;color:#5B5750;font:600 13px Inter,sans-serif;cursor:pointer;padding:12px;flex-shrink:0')}>
+              {session.demo ? 'Quitter la démonstration' : 'Se déconnecter'}
+            </button>
+          )}
         </div>
       )}
 
@@ -210,11 +218,14 @@ function FeuilleMembre({ atelierId, rang, onFermer }: { atelierId: string; rang:
   const [fonction, setFonction] = useState('Tailleur');
   const [tel, setTel] = useState('');
   const [lien, setLien] = useState<string | null>(null);
+  const verrou = useVerrou();
+  const e164 = toE164(tel);
+  const telInvalide = tel.trim() !== '' && !e164;
 
   async function creer() {
     const u: Utilisateur = nouvelle(atelierId, {
       nom: nom.trim(),
-      telephone: null,
+      telephone: e164,
       role: 'membre' as const,
       fonction: fonction.trim() || null,
       initiales: initiales(nom.trim()),
@@ -235,14 +246,19 @@ function FeuilleMembre({ atelierId, rang, onFermer }: { atelierId: string; rang:
             <input aria-label="Nom du membre" placeholder="Nom" value={nom} onChange={(e) => setNom(e.target.value)} style={champ} />
             <input aria-label="Fonction" placeholder="Tailleur, apprenti…" value={fonction} onChange={(e) => setFonction(e.target.value)} style={champ} />
             <input aria-label="Téléphone (WhatsApp)" placeholder="6 77 00 11 22" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} style={champ} />
-            <button disabled={nom.trim().length < 2} onClick={() => void creer()} style={css('height:50px;border-radius:12px;border:0;background:#155E4A;color:#fff;font:700 15px Inter,sans-serif;cursor:pointer')}>
+            {telInvalide && (
+              <div role="status" style={css('font-size:12px;color:#5B5750')}>
+                Numéro à 9 chiffres, ex. 6 77 12 34 56.
+              </div>
+            )}
+            <button disabled={nom.trim().length < 2 || telInvalide} onClick={() => void verrou(creer)} style={css('height:50px;border-radius:12px;border:0;background:#155E4A;color:#fff;font:700 15px Inter,sans-serif;cursor:pointer')}>
               Ajouter
             </button>
           </>
         ) : (
           <>
             <div style={css('font-size:13px;color:#5B5750;line-height:1.4')}>{nom} peut déjà recevoir des tâches. Pour qu’il ou elle les voie sur son téléphone, envoyez-lui l’invitation :</div>
-            <a href={waLink(tel ? `237${tel.replace(/\D/g, '').slice(-9)}` : null, `Bonjour ${nom}, rejoignez l’atelier sur l’application : ${lien}`)} target="_blank" rel="noreferrer" style={css('height:48px;border-radius:12px;background:#25D366;color:#073B1E;font:700 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center')}>
+            <a href={waLink(e164, `Bonjour ${nom}, rejoignez l’atelier sur l’application : ${lien}`)} target="_blank" rel="noreferrer" style={css('height:48px;border-radius:12px;background:#25D366;color:#073B1E;font:700 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center')}>
               Envoyer l’invitation via WhatsApp
             </a>
             <button onClick={onFermer} style={css('height:44px;border-radius:12px;border:1.5px solid #D9D3C7;background:#fff;color:#1A1A1A;font:600 14px Inter,sans-serif;cursor:pointer')}>

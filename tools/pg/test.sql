@@ -67,6 +67,41 @@ select set_config('request.jwt.claims', '{"sub":"33333333-3333-4333-8333-3333333
 select (select count(*) from public.commande) = 1 and (select count(*) from public.paiement) = 0 as membre_ok \gset
 \if :membre_ok \else \echo 'ECHEC membre'; select 1/0; \endif
 
+-- membre : ne devient pas patron, ne supprime rien, ne change pas un prix
+update public.utilisateur set role = 'patron' where auth_user_id = '33333333-3333-4333-8333-333333333333';
+delete from public.client;
+update public.client set deleted_at = now();
+update public.commande set prix_total = 1, statut_index = 4;
+select public.current_role_atelier() = 'membre'
+  and (select count(*) from public.client where deleted_at is null) = 1
+  and (select prix_total = 45000 and statut_index = 4 from public.commande) as membre_limite \gset
+\if :membre_limite \else \echo 'ECHEC droits membre'; select 1/0; \endif
+
+-- patron : modifie son atelier, pas son palier ; n'écrit ni abonnement ni lien de paiement
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111"}', true);
+select public.sync_push(jsonb_build_array(jsonb_build_object('table','atelier','base_fua',null,'row', jsonb_build_object(
+  'id', :'a','atelier_id', :'a','telephone','+237677001122','palier','pro','date_expiration','2099-01-01','updated_at','2099-01-01T00:00:00Z','version',9)))) is not null as pousse \gset
+select palier = 'gratuit' and date_expiration is null and telephone = '+237677001122' as palier_ok from public.atelier \gset
+\if :palier_ok \else \echo 'ECHEC palier'; select 1/0; \endif
+savepoint s2;
+\set ON_ERROR_STOP off
+insert into public.abonnement (id, atelier_id, palier, montant, periode, statut) values (gen_random_uuid(), :'a', 'pro', 0, 'mensuel', 'actif');
+\set ON_ERROR_STOP on
+rollback to savepoint s2;
+select count(*) = 0 as abo_ok from public.abonnement \gset
+\if :abo_ok \else \echo 'ECHEC abonnement'; select 1/0; \endif
+-- patron : ajoute un membre et supprime logiquement un client
+select public.sync_push(jsonb_build_array(jsonb_build_object('table','utilisateur','base_fua',null,'row', jsonb_build_object(
+  'id','eeeeeeee-0000-4000-8000-000000000001','atelier_id', :'a','nom','Aïcha','role','membre','initiales','A','couleur_avatar','#000','telephone','+237677009988',
+  'created_at','2026-12-02T08:00:00Z','updated_at','2026-12-02T08:00:00Z','version',1)))) is not null as pousse \gset
+update public.client set deleted_at = now();
+select (select count(*) from public.utilisateur where nom = 'Aïcha') = 1 and (select count(*) from public.client where deleted_at is null) = 0 as patron_ok \gset
+\if :patron_ok \else \echo 'ECHEC droits patron'; select 1/0; \endif
+-- l'invitation fonctionne toujours
+select set_config('request.jwt.claims', '{"sub":"44444444-4444-4444-8444-444444444444"}', true);
+select public.rejoindre_atelier('eeeeeeee-0000-4000-8000-000000000001') ->> 'role' = 'membre' as invit_ok \gset
+\if :invit_ok \else \echo 'ECHEC invitation'; select 1/0; \endif
+
 -- hook JWT
 reset role;
 select (public.custom_access_token_hook('{"user_id":"11111111-1111-4111-8111-111111111111","claims":{}}') -> 'claims' ->> 'atelier_role') = 'patron' as hook_ok \gset

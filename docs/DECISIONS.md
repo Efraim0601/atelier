@@ -132,3 +132,9 @@ n'apporterait rien à cette échelle et alourdirait chaque écriture.
 - **Capacitor 8** plutôt que 9 : le CLI 9 exige Node ≥ 24, et Node 22 LTS est la version la plus répandue (et celle de ce serveur).
 - **Icônes** : un seul dessin source (`apps/web/public/icon.svg`, vert #155E4A, règle crème, pastille ocre #D9822B, couleurs du prototype) rendu en PNG par Chromium (`node tools/gen-icons.mjs`) : 192, 512, 512 maskable (zone sûre 80 %), apple-touch-icon, lanceur Android 1024 et premier plan adaptatif. Écran de démarrage : fond #F5F2EC, icône au centre.
 - Le dossier `apps/mobile/android/` est généré par `npm run apk` et ignoré par git (reproductible, pas de binaires dans le dépôt).
+
+## Corrections du 2026-12-29
+- **Champs réservés** (palier, slug, rattachement du compte ; prix et suppression pour un membre) : le trigger garde l'ancienne valeur sans erreur, car un refus bloquerait la file de synchro de l'appareil.
+- **« [lien] »** reste visible dans l'aperçu (texte du prototype) mais la phrase est retirée du message envoyé.
+- **Médias** : après envoi, la ligne référence `storage:<bucket>/<chemin>` ; les autres appareils téléchargent une fois puis gardent une copie locale.
+- **Acompte** : réservé au patron à la création d'une commande, comme la caisse (la RLS refusait déjà le paiement d'un membre).

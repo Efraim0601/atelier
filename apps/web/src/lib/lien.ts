@@ -1,3 +1,4 @@
+import type { LienPaiement } from '@atelier/core';
 import { config } from './config';
 
 /**
@@ -11,4 +12,9 @@ export function lienPublic(url: string, base = config.publicPayUrl, origine = gl
   // Page hébergée par l'agrégateur (hors /p/…) : ne pas toucher.
   if (!u.pathname.startsWith('/p/')) return url;
   return site.replace(/\/$/, '') + u.pathname + u.search;
+}
+
+/** Lien encore utilisable d'une commande : actif, non supprimé et non expiré (le plus récent d'abord). */
+export function lienValide(liens: LienPaiement[], commandeId: string, maintenant: string): LienPaiement | null {
+  return liens.filter((l) => l.commande_id === commandeId && l.statut === 'actif' && !l.deleted_at && l.expire_le > maintenant).sort((a, b) => b.expire_le.localeCompare(a.expire_le))[0] ?? null;
 }

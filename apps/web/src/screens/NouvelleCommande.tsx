@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { addDays, blocageDoux, fmtDateLongue, fmtMontant, initiales, parseMontant, resteEtPct } from '@atelier/core';
+import { addDays, blocageDoux, fmtDateLongue, fmtMontant, initiales, palierEffectif, parseMontant, resteEtPct } from '@atelier/core';
 import { db } from '../db/db';
 import { uuid } from '../db/repo';
 import { css } from '../ui/css';
@@ -12,31 +12,49 @@ import { useAujourdhui, useSession } from '../lib/session';
 import { creerCommande } from '../lib/commandes';
 import { planifierRappels, demanderPermission } from '../lib/rappels';
 import { compresserImage, stockerMedia } from '../lib/medias';
+import { useVerrou } from './Feuilles';
+
+interface Saisie {
+  description: string;
+  prix: string;
+  acompte: string;
+  d: number;
+  dateChoisie: string | null;
+  photos: { modele?: Blob; tissu?: Blob };
+}
+// Saisie gardée le temps de choisir ou changer de client, puis reprise une seule fois.
+let enPause: Saisie | null = null;
 
 export function NouvelleCommande() {
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const aujourdhui = useAujourdhui();
-  const { session, atelier } = useSession();
+  const { session, atelier, estPatron } = useSession();
+  const [reprise] = useState(() => enPause);
+  useEffect(() => {
+    enPause = null;
+  }, []);
+  const verrou = useVerrou();
   const clientId = sp.get('client');
   const client = useLiveQuery(() => (clientId ? db.client.get(clientId) : undefined), [clientId]);
   const jeux = useLiveQuery(async () => (clientId ? (await db.jeu_mesures.where('client_id').equals(clientId).toArray()).filter((j) => !j.deleted_at).sort((a, b) => b.date.localeCompare(a.date)) : []), [clientId]);
   const nbClients = useLiveQuery(async () => (await db.client.toArray()).filter((c) => !c.deleted_at).length, []) ?? 0;
   const jeu = jeux?.find((j) => j.id === sp.get('jeu')) ?? jeux?.[0];
 
-  const [description, setDescription] = useState('');
-  const [prix, setPrix] = useState('');
-  const [acompte, setAcompte] = useState('');
-  const [d, setD] = useState(7);
-  const [dateChoisie, setDateChoisie] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<{ modele?: Blob; tissu?: Blob }>({});
+  const [description, setDescription] = useState(reprise?.description ?? '');
+  const [prix, setPrix] = useState(reprise?.prix ?? '');
+  const [acompte, setAcompte] = useState(reprise?.acompte ?? '');
+  const [d, setD] = useState(reprise?.d ?? 7);
+  const [dateChoisie, setDateChoisie] = useState<string | null>(reprise?.dateChoisie ?? null);
+  const [photos, setPhotos] = useState<Saisie['photos']>(reprise?.photos ?? {});
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const dateInput = useRef<HTMLInputElement>(null);
   const brouillonId = useRef(uuid());
 
   const p = parseMontant(prix);
-  const a = parseMontant(acompte);
+  // La caisse est réservée au patron : un membre crée la commande sans acompte.
+  const a = estPatron ? parseMontant(acompte) : 0;
   const { reste, pct } = resteEtPct(p, a);
   const dateRemise = d ? addDays(aujourdhui, d) : dateChoisie;
 
@@ -45,6 +63,7 @@ export function NouvelleCommande() {
     if (!client) return setErreur('Choisissez d’abord un client.');
     if (!description.trim()) return setErreur('Décrivez le modèle.');
     if (!dateRemise) return setErreur('Choisissez la date de remise.');
+    if (dateRemise < aujourdhui) return setErreur('La date de remise est déjà passée.');
     if (p <= 0) return setErreur('Indiquez le prix total.');
     if (a > p) return setErreur('L’acompte dépasse le prix total.');
     setEnvoi(true);
@@ -60,7 +79,7 @@ export function NouvelleCommande() {
       photoModele: await ref(photos.modele),
       photoTissu: await ref(photos.tissu, 'photo_tissu_url'),
     });
-    if (blocageDoux(atelier?.palier ?? 'gratuit', nbClients).rappels) {
+    if (blocageDoux(palierEffectif(atelier, aujourdhui), nbClients).rappels) {
       void demanderPermission();
       await planifierRappels(c, client.nom);
     }
@@ -108,7 +127,7 @@ export function NouvelleCommande() {
               )}
             </div>
           </div>
-          <Link to="/clients?pour=commande" style={css('font-size:12px;font-weight:700;color:#155E4A;padding:8px')}>
+          <Link to="/clients?pour=commande" onClick={() => (enPause = { description, prix, acompte, d, dateChoisie, photos })} style={css('font-size:12px;font-weight:700;color:#155E4A;padding:8px')}>
             {client ? 'Changer' : 'Choisir'}
           </Link>
         </div>
@@ -168,7 +187,7 @@ export function NouvelleCommande() {
           </label>
           <label style={css('display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid #D9D3C7;border-radius:12px;padding:8px 12px')}>
             <span style={css('font-size:11px;color:#5B5750;font-weight:600')}>Acompte reçu (FCFA)</span>
-            <input value={a ? fmtMontant(a) : acompte} onChange={(e) => setAcompte(e.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="0" style={css('border:0;background:transparent;font:700 22px Inter,sans-serif;color:#1A1A1A;outline:none;width:100%;padding:0')} />
+            <input disabled={!estPatron} value={a ? fmtMontant(a) : acompte} onChange={(e) => setAcompte(e.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="0" style={css('border:0;background:transparent;font:700 22px Inter,sans-serif;color:#1A1A1A;outline:none;width:100%;padding:0')} />
           </label>
         </div>
 
@@ -191,7 +210,7 @@ export function NouvelleCommande() {
       </div>
 
       <div style={css('padding:12px 16px 28px;background:#fff;border-top:1px solid #E6E1D6;display:flex;flex-direction:column;gap:8px')}>
-        <button type="button" disabled={envoi} onClick={() => void creer()} style={css('height:54px;border-radius:14px;border:0;background:#D9822B;color:#fff;font:700 16px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer')}>
+        <button type="button" disabled={envoi} onClick={() => void verrou(creer)} style={css('height:54px;border-radius:14px;border:0;background:#D9822B;color:#fff;font:700 16px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer')}>
           Créer la commande
           <IconCoche />
         </button>
